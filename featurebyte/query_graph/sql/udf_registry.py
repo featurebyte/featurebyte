@@ -20,12 +20,14 @@ SOURCE_TYPE_TO_SQL_DIRECTORY: dict[SourceType, Optional[str]] = {
     SourceType.BIGQUERY: "bigquery",
     SourceType.DATABRICKS_UNITY: "databricks_unity",
     SourceType.SPARK: "spark",
+    SourceType.SPARK_ICEBERG: "spark",
     SourceType.DATABRICKS: "spark",
 }
 
 # Source types that use JAR-based UDFs instead of SQL files
 JAR_BASED_SOURCE_TYPES: set[SourceType] = {
     SourceType.SPARK,
+    SourceType.SPARK_ICEBERG,
     SourceType.DATABRICKS,
 }
 

@@ -24,6 +24,7 @@ from featurebyte.models.feature_list_store_info import (
     DataBricksStoreInfo,
     DataBricksUnityStoreInfo,
     SnowflakeStoreInfo,
+    SparkIcebergStoreInfo,
     SparkStoreInfo,
     StoreInfo,
     construct_store_info,
@@ -93,6 +94,7 @@ class DeploymentModel(FeatureByteCatalogBaseDocumentModel):
             SourceType.DATABRICKS: DataBricksStoreInfo,
             SourceType.DATABRICKS_UNITY: DataBricksUnityStoreInfo,
             SourceType.SPARK: SparkStoreInfo,
+            SourceType.SPARK_ICEBERG: SparkIcebergStoreInfo,
             SourceType.BIGQUERY: BigQueryStoreInfo,
         }
         if feature_store.type in store_type_to_store_info_class:

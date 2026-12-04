@@ -30,7 +30,13 @@ from featurebyte.query_graph.node.schema import (
 from featurebyte.query_graph.sql.entity import DUMMY_ENTITY_COLUMN_NAME
 
 StoreInfoType = Literal[
-    "uninitialized", "snowflake", "databricks", "databricks_unity", "spark", "bigquery"
+    "uninitialized",
+    "snowflake",
+    "databricks",
+    "databricks_unity",
+    "spark",
+    "spark_iceberg",
+    "bigquery",
 ]
 
 
@@ -111,6 +117,14 @@ class SparkStoreInfo(BaseStoreInfo):
     """
 
     type: Literal["spark"] = "spark"
+
+
+class SparkIcebergStoreInfo(BaseStoreInfo):
+    """
+    Spark (Iceberg tables) store info
+    """
+
+    type: Literal["spark_iceberg"] = "spark_iceberg"
 
 
 class BigQueryStoreInfo(BaseStoreInfo):
@@ -477,6 +491,7 @@ STORE_INFO_TYPES = [
     DataBricksStoreInfo,
     DataBricksUnityStoreInfo,
     SparkStoreInfo,
+    SparkIcebergStoreInfo,
     BigQueryStoreInfo,
 ]
 if TYPE_CHECKING:

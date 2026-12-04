@@ -67,6 +67,7 @@ class BaseInputNodeParameters(FeatureByteBaseModel):
         SourceType.DATABRICKS: ClassEnum.DATABRICK_DETAILS,
         SourceType.DATABRICKS_UNITY: ClassEnum.DATABRICK_DETAILS,
         SourceType.SPARK: ClassEnum.SPARK_DETAILS,
+        SourceType.SPARK_ICEBERG: ClassEnum.SPARK_ICEBERG_DETAILS,
         SourceType.SQLITE: ClassEnum.SQLITE_DETAILS,
         SourceType.TEST: ClassEnum.TESTDB_DETAILS,
     }

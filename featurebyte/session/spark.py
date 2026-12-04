@@ -8,7 +8,7 @@ import os
 import subprocess
 import tempfile
 import time
-from typing import Any, AsyncGenerator, Optional, Union, cast
+from typing import Any, AsyncGenerator, Dict, Optional, Union, cast
 from uuid import UUID
 
 import pandas as pd
@@ -71,6 +71,16 @@ class SparkSession(BaseSparkSession):
     database_credential: Optional[SparkDatabaseCredential] = Field(default=None)
     storage_credential: Optional[StorageCredential] = Field(default=None)
 
+    def _get_connection_configuration(self) -> Optional[Dict[str, str]]:
+        """
+        Spark session configuration to set when a connection is opened
+
+        Returns
+        -------
+        Optional[Dict[str, str]]
+        """
+        return None
+
     def _initialize_connection(self) -> None:
         auth = None
         scheme = None
@@ -95,6 +105,7 @@ class SparkSession(BaseSparkSession):
 
         def _create_connection() -> HiveConnection:
             return HiveConnection(
+                configuration=self._get_connection_configuration(),
                 host=self.host,
                 http_path=self.http_path,
                 catalog=self.catalog_name,

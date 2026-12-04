@@ -33,6 +33,7 @@ from featurebyte.session.databricks import DatabricksSession
 from featurebyte.session.databricks_unity import DatabricksUnitySession
 from featurebyte.session.snowflake import SnowflakeSession
 from featurebyte.session.spark import SparkSession
+from featurebyte.session.spark_iceberg import SparkIcebergSession
 from featurebyte.session.sqlite import SQLiteSession
 
 logger = get_logger(__name__)
@@ -41,6 +42,7 @@ source_to_session_map: dict[SourceType, type[BaseSession]] = {
     SourceType.SNOWFLAKE: SnowflakeSession,
     SourceType.SQLITE: SQLiteSession,
     SourceType.SPARK: SparkSession,
+    SourceType.SPARK_ICEBERG: SparkIcebergSession,
     SourceType.BIGQUERY: BigQuerySession,
     SourceType.DATABRICKS: DatabricksSession,
     SourceType.DATABRICKS_UNITY: DatabricksUnitySession,

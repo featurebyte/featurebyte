@@ -4,7 +4,7 @@ This module contains feature store details used to construct feast data source &
 
 import tempfile
 from abc import ABC, abstractmethod
-from typing import Any, Optional, Union, cast
+from typing import Any, ClassVar, Optional, Union, cast
 
 from feast import BigQuerySource, SnowflakeSource
 from feast.data_source import DataSource
@@ -16,6 +16,7 @@ from featurebyte.feast.infra.offline_stores.databricks import (
     DataBricksOfflineStoreConfig,
     DataBricksUnityOfflineStoreConfig,
 )
+from featurebyte.feast.infra.offline_stores.spark_iceberg import SparkIcebergOfflineStoreConfig
 from featurebyte.feast.infra.offline_stores.spark_thrift import SparkThriftOfflineStoreConfig
 from featurebyte.feast.infra.offline_stores.spark_thrift_source import SparkThriftSource
 from featurebyte.models.credential import (
@@ -30,6 +31,7 @@ from featurebyte.query_graph.node.schema import (
     DatabricksDetails,
     DatabricksUnityDetails,
     SparkDetails,
+    SparkIcebergDetails,
 )
 from featurebyte.query_graph.node.schema import FeatureStoreDetails as BaseFeatureStoreDetails
 from featurebyte.query_graph.node.schema import SnowflakeDetails as BaseSnowflakeDetails
@@ -216,6 +218,23 @@ class FeastSparkDetails(AbstractDatabaseDetailsForFeast, SparkDetails):
         )
 
 
+class FeastSparkIcebergDetails(FeastSparkDetails, SparkIcebergDetails):
+    """
+    Spark database details with Iceberg tables.
+    """
+
+    def get_offline_store_config(
+        self,
+        database_credential: Optional[BaseDatabaseCredential],
+        storage_credential: Optional[BaseStorageCredential],
+    ) -> Any:
+        return SparkIcebergOfflineStoreConfig(
+            **self.model_dump(),
+            database_credential=database_credential,
+            storage_credential=storage_credential,
+        )
+
+
 class FeastDataBricksDetails(AbstractDatabaseDetailsForFeast, DatabricksDetails):
     """
     Databricks details.
@@ -378,6 +397,7 @@ class FeastBigQueryDetails(AbstractDatabaseDetailsForFeast, BigQueryDetails):
 FeastDatabaseDetails = Union[
     FeastSnowflakeDetails,
     FeastSparkDetails,
+    FeastSparkIcebergDetails,
     FeastDataBricksDetails,
     FeastDataBricksUnityDetails,
     FeastBigQueryDetails,
@@ -393,6 +413,10 @@ class FeatureStoreDetailsWithFeastConfiguration(BaseFeatureStoreDetails):
     database_details: DatabaseDetails
         Database details
     """
+
+    details_class_by_source_type: ClassVar[dict[SourceType, type[SparkDetails]]] = {
+        SourceType.SPARK_ICEBERG: FeastSparkIcebergDetails
+    }
 
     type: SourceType
     details: FeastDatabaseDetails

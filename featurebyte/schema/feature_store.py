@@ -17,12 +17,12 @@ from featurebyte.models.credential import DatabaseCredential, StorageCredential
 from featurebyte.models.feature_store import FeatureStoreModel
 from featurebyte.query_graph.enum import NodeType
 from featurebyte.query_graph.graph import QueryGraph
-from featurebyte.query_graph.node.schema import DatabaseDetails
+from featurebyte.query_graph.node.schema import DatabaseDetails, SourceTypeDetailsModel
 from featurebyte.query_graph.sql.dialects import get_dialect_from_source_type
 from featurebyte.schema.common.base import BaseDocumentServiceUpdateSchema, PaginationMixin
 
 
-class FeatureStoreCreate(FeatureByteBaseModel):
+class FeatureStoreCreate(SourceTypeDetailsModel):
     """
     Feature Store Creation Schema
     """

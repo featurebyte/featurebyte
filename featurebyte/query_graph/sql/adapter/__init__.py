@@ -11,6 +11,7 @@ from featurebyte.query_graph.sql.adapter.databricks import DatabricksAdapter
 from featurebyte.query_graph.sql.adapter.databricks_unity import DatabricksUnityAdapter
 from featurebyte.query_graph.sql.adapter.snowflake import SnowflakeAdapter
 from featurebyte.query_graph.sql.adapter.spark import SparkAdapter
+from featurebyte.query_graph.sql.adapter.spark_iceberg import SparkIcebergAdapter
 
 __all__ = [
     "BaseAdapter",
@@ -18,6 +19,7 @@ __all__ = [
     "DatabricksUnityAdapter",
     "SnowflakeAdapter",
     "SparkAdapter",
+    "SparkIcebergAdapter",
     "get_sql_adapter",
 ]
 
@@ -45,6 +47,8 @@ def get_sql_adapter(source_info: SourceInfo) -> BaseAdapter:
         return DatabricksUnityAdapter(source_info)
     if source_type == SourceType.SPARK:
         return SparkAdapter(source_info)
+    if source_type == SourceType.SPARK_ICEBERG:
+        return SparkIcebergAdapter(source_info)
     if source_type == SourceType.BIGQUERY:
         return BigQueryAdapter(source_info)
 

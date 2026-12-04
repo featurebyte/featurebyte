@@ -52,6 +52,7 @@ def get_dialect_from_source_type(source_type: SourceType) -> DialectType:
     """
     mapping: dict[SourceType, DialectType] = {
         SourceType.SPARK: CustomSpark,
+        SourceType.SPARK_ICEBERG: CustomSpark,
         SourceType.DATABRICKS: CustomDatabricks,
         SourceType.DATABRICKS_UNITY: CustomDatabricks,
         SourceType.BIGQUERY: "bigquery",

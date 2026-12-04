@@ -216,6 +216,7 @@ class ClassEnum(Enum):
     SNOWFLAKE_DETAILS = ("featurebyte", "SnowflakeDetails")
     DATABRICK_DETAILS = ("featurebyte", "DatabricksDetails")
     SPARK_DETAILS = ("featurebyte", "SparkDetails")
+    SPARK_ICEBERG_DETAILS = ("featurebyte.query_graph.node.schema", "SparkIcebergDetails")
     SQLITE_DETAILS = ("featurebyte.query_graph.node.schema", "SQLiteDetails")
     TESTDB_DETAILS = ("featurebyte.query_graph.node.schema", "TestDatabaseDetails")
 

@@ -351,6 +351,26 @@ class SparkDetails(BaseDatabaseDetails):
         return "http_path"
 
 
+class SparkIcebergDetails(SparkDetails):
+    """
+    Model for details used to connect to a Spark data source whose tables are Apache Iceberg tables
+    (for example Spark with an Iceberg REST catalog).
+
+    The catalog_name must refer to an Iceberg catalog configured in Spark, and storage_path must be a
+    location that the Spark engine can read (for example s3a://bucket/prefix).
+    """
+
+    # class variables
+    __fbautodoc__: ClassVar[FBAutoDoc] = FBAutoDoc(proxy_class="featurebyte.SparkIcebergDetails")
+
+    def get_source_info(self) -> SourceInfo:
+        return SourceInfo(
+            database_name=self.catalog_name,
+            schema_name=self.schema_name,
+            source_type=SourceType.SPARK_ICEBERG,
+        )
+
+
 class BigQueryDetails(BaseDatabaseDetails):  # pylint: disable=abstract-method
     """
     Model for details used to connect to a BigQuery data source.
@@ -399,6 +419,7 @@ class TestDatabaseDetails(BaseDatabaseDetails):
 DatabaseDetails = Union[
     SnowflakeDetails,
     SparkDetails,
+    SparkIcebergDetails,
     SQLiteDetails,
     DatabricksDetails,
     DatabricksUnityDetails,
@@ -407,7 +428,36 @@ DatabaseDetails = Union[
 ]
 
 
-class FeatureStoreDetails(FeatureByteBaseModel):
+class SourceTypeDetailsModel(FeatureByteBaseModel):
+    """
+    Base model for models that hold a source type together with its database details
+
+    SparkIcebergDetails has the same fields as SparkDetails, so the details class cannot be inferred
+    from the details alone. It is chosen from the source type instead.
+    """
+
+    # source type to the details class to use when it differs from what the union infers
+    details_class_by_source_type: ClassVar[dict[SourceType, type[SparkDetails]]] = {
+        SourceType.SPARK_ICEBERG: SparkIcebergDetails
+    }
+
+    @model_validator(mode="before")
+    @classmethod
+    def _use_details_class_of_source_type(cls, values: Any) -> Any:
+        if not isinstance(values, dict):
+            return values
+        details_class = cls.details_class_by_source_type.get(values.get("type"))  # type: ignore[arg-type]
+        details = values.get("details")
+        if details_class is None or isinstance(details, details_class):
+            return values
+        if isinstance(details, BaseModel):
+            details = details.model_dump()
+        if isinstance(details, dict):
+            return {**values, "details": details_class(**details)}
+        return values
+
+
+class FeatureStoreDetails(SourceTypeDetailsModel):
     """FeatureStoreDetail"""
 
     type: SourceType = Field(
@@ -419,7 +469,7 @@ class FeatureStoreDetails(FeatureByteBaseModel):
     )
 
 
-class InputNodeFeatureStoreDetails(FeatureByteBaseModel):
+class InputNodeFeatureStoreDetails(SourceTypeDetailsModel):
     """FeatureStoreDetails for input node"""
 
     type: SourceType

@@ -60,6 +60,7 @@ from featurebyte.models.credential import (
     CredentialModel,
     GoogleCredential,
     PrivateKeyCredential,
+    S3StorageCredential,
     UsernamePasswordCredential,
 )
 from featurebyte.models.task import Task as TaskModel
@@ -70,6 +71,7 @@ from featurebyte.query_graph.node.schema import (
     BigQueryDetails,
     DatabricksUnityDetails,
     SparkDetails,
+    SparkIcebergDetails,
     TableDetails,
 )
 from featurebyte.routes.lazy_app_container import LazyAppContainer
@@ -263,6 +265,14 @@ def credentials_mapping():
         "spark_featurestore": CredentialModel(
             name="spark_featurestore",
             feature_store_id=ObjectId(),
+        ),
+        "spark_iceberg_featurestore": CredentialModel(
+            name="spark_iceberg_featurestore",
+            feature_store_id=ObjectId(),
+            storage_credential=S3StorageCredential(
+                s3_access_key_id=os.getenv("SPARK_ICEBERG_S3_ACCESS_KEY_ID", "admin"),
+                s3_secret_access_key=os.getenv("SPARK_ICEBERG_S3_SECRET_ACCESS_KEY", "changeme123"),
+            ),
         ),
         "bigquery_featurestore": CredentialModel(
             name="bigquery_featurestore",
@@ -496,6 +506,23 @@ def feature_store_details_fixture(source_type, sqlite_filename):  # pylint: disa
             storage_url=f"~/.spark/data/staging/{temp_schema_name}",
             storage_path=f"file:///opt/spark/data/derby/staging/{temp_schema_name}",
             catalog_name="spark_catalog",
+            schema_name=temp_schema_name,
+        )
+
+    if source_type == "spark_iceberg":
+        # Spark thrift server with an Iceberg catalog and S3-compatible object storage, configured
+        # through the SPARK_ICEBERG_* environment variables
+        schema_name = "featurebyte"
+        temp_schema_name = f"{schema_name}_{datetime.now().strftime('%Y%m%d%H%M%S_%f')}"
+        bucket = os.getenv("SPARK_ICEBERG_STAGING_BUCKET", "warehouse")
+        prefix = f"featurebyte-staging/{temp_schema_name}"
+        return SparkIcebergDetails(
+            host=os.getenv("SPARK_ICEBERG_HOST", "localhost"),
+            port=int(os.getenv("SPARK_ICEBERG_PORT", "10000")),
+            storage_type=StorageType.S3,
+            storage_url=f"{os.getenv('SPARK_ICEBERG_S3_ENDPOINT', 'http://localhost:19000')}/{bucket}/{prefix}",
+            storage_path=f"s3a://{bucket}/{prefix}",
+            catalog_name=os.getenv("SPARK_ICEBERG_CATALOG", "iceberg_catalog"),
             schema_name=temp_schema_name,
         )
 
@@ -1257,6 +1284,27 @@ async def session_without_datasets_fixture(source_type, feature_store, feature_s
         # clean up storage
         shutil.rmtree(Path(feature_store.details.storage_url).expanduser())
 
+    elif source_type == "spark_iceberg" and os.getenv("SPARK_ICEBERG_SKIP_TEARDOWN") == "1":
+        # teardown is slow on a local engine; leftover schemas can be dropped in bulk afterwards
+        pass
+
+    elif source_type == "spark_iceberg":
+        # purge the working schema tables first so that the files are removed from the object store
+        # (Iceberg REST namespaces cannot be dropped with CASCADE; views are listed separately)
+        schema_fqn = f"`{db_session.database_name}`.`{db_session.schema_name}`"
+        for kind, command in [("TABLE", "SHOW TABLES"), ("VIEW", "SHOW VIEWS")]:
+            listed = await db_session.execute_query(f"{command} IN {schema_fqn}")
+            if listed is None:
+                continue
+            for object_name in listed.iloc[:, 1].tolist():
+                suffix = " PURGE" if kind == "TABLE" else ""
+                await db_session.execute_query(
+                    f"DROP {kind} IF EXISTS {schema_fqn}.`{object_name}`{suffix}"
+                )
+        await db_session.execute_query(
+            f"DROP SCHEMA IF EXISTS `{db_session.database_name}`.`{db_session.schema_name}` CASCADE"
+        )
+
     elif source_type == "bigquery":
         await db_session.execute_query(
             f"DROP SCHEMA IF EXISTS `{db_session.database_name}`.`{db_session.schema_name}` CASCADE"
@@ -1344,7 +1392,7 @@ async def tile_spec_fixture(session, tile_registry_service):
     creator = None
     if session.source_type == "snowflake":
         creator = create_snowflake_tile_spec
-    if session.source_type in {"spark", "databricks", "databricks_unity"}:
+    if session.source_type in {"spark", "spark_iceberg", "databricks", "databricks_unity"}:
         creator = create_spark_tile_specs
 
     assert creator is not None, f"tile_spec fixture does not support {session.source_type}"

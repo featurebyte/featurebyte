@@ -597,6 +597,7 @@ class SourceType(StrEnum):
     DATABRICKS = "databricks", "DataBricks connection details."
     DATABRICKS_UNITY = "databricks_unity", "DataBricks Unity Catalog connection details."
     SPARK = "spark", "Spark connection details."
+    SPARK_ICEBERG = "spark_iceberg", "Spark connection details with Iceberg tables."
     BIGQUERY = "bigquery", "BigQuery connection details."
 
     # TEST source type should only be used for mocking in unit tests.
@@ -610,7 +611,7 @@ class SourceType(StrEnum):
         -------
         set[str]
         """
-        return {cls.DATABRICKS, cls.DATABRICKS_UNITY, cls.SPARK}
+        return {cls.DATABRICKS, cls.DATABRICKS_UNITY, cls.SPARK, cls.SPARK_ICEBERG}
 
     @classmethod
     def credential_required_types(cls) -> list[str]:
