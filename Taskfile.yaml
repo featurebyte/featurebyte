@@ -102,6 +102,8 @@ tasks:
     env:
       MONGODB_URI: mongodb://localhost:37017/?replicaSet=rs0
       REDIS_URI: redis://localhost:36379
+      POSTGRES_URI: postgresql+psycopg://postgres@localhost:35432/postgres
+      LOCK_BACKEND: '{{default "postgres" .LOCK_BACKEND}}'
     cmds:
       - task: test-setup
       - uv run pytest --timeout=360 --timeout-method=thread --junitxml=pytest.xml.1 --cov=featurebyte tests/integration --source-types none,snowflake --splits={{.PYTEST_SPLITS}} --group={{.PYTEST_GROUP}} --store-durations --clean-durations --ignore=tests/integration/worker/test_task_manager.py
@@ -120,6 +122,8 @@ tasks:
     env:
       MONGODB_URI: mongodb://localhost:37017/?replicaSet=rs0
       REDIS_URI: redis://localhost:36379
+      POSTGRES_URI: postgresql+psycopg://postgres@localhost:35432/postgres
+      LOCK_BACKEND: '{{default "postgres" .LOCK_BACKEND}}'
     cmds:
       - task: test-setup
       - DISABLE_TASK_MANAGER_MOCK=1 uv run pytest --timeout=360 --timeout-method=thread --junitxml=pytest.xml.1b --cov=featurebyte tests/integration/worker/test_task_manager.py --source-types none,snowflake --splits={{.PYTEST_SPLITS}} --group={{.PYTEST_GROUP}} --store-durations --clean-durations
@@ -150,6 +154,8 @@ tasks:
     env:
       MONGODB_URI: mongodb://localhost:37017/?replicaSet=rs0
       REDIS_URI: redis://localhost:36379
+      POSTGRES_URI: postgresql+psycopg://postgres@localhost:35432/postgres
+      LOCK_BACKEND: '{{default "postgres" .LOCK_BACKEND}}'
     deps:
       - task: install
     cmds:
@@ -173,6 +179,8 @@ tasks:
     env:
       MONGODB_URI: mongodb://localhost:37017/?replicaSet=rs0
       REDIS_URI: redis://localhost:36379
+      POSTGRES_URI: postgresql+psycopg://postgres@localhost:35432/postgres
+      LOCK_BACKEND: '{{default "postgres" .LOCK_BACKEND}}'
     cmds:
       - task: test-setup
       - uv run pytest --timeout=1800 --junitxml=pytest.xml.4 --cov=featurebyte tests/integration --source-types databricks_unity --splits={{.PYTEST_SPLITS}} --group={{.PYTEST_GROUP}} --store-durations --clean-durations
@@ -191,6 +199,8 @@ tasks:
     env:
       MONGODB_URI: mongodb://localhost:37017/?replicaSet=rs0
       REDIS_URI: redis://localhost:36379
+      POSTGRES_URI: postgresql+psycopg://postgres@localhost:35432/postgres
+      LOCK_BACKEND: '{{default "postgres" .LOCK_BACKEND}}'
     cmds:
       - task: test-setup
       - uv run pytest --timeout=1800 --junitxml=pytest.xml.5 --cov=featurebyte tests/integration --source-types bigquery --splits={{.PYTEST_SPLITS}} --group={{.PYTEST_GROUP}} --store-durations --clean-durations

@@ -105,6 +105,19 @@ def test_owner_safety__late_release_does_not_delete_new_holder(database):
     second.release()
 
 
+def test_owner_safety__release_after_expiry_without_new_holder_raises(database):
+    """Like Redis, releasing an expired lock raises even when nobody else took it over"""
+    lock = PostgresLock(database, "expired-alone", timeout=1)
+    assert lock.acquire()
+    time.sleep(1.5)
+    with pytest.raises(LockNotOwnedError):
+        lock.release()
+    # the stale row is gone, so the name is free again
+    again = PostgresLock(database, "expired-alone", timeout=30)
+    assert again.acquire(blocking=False)
+    again.release()
+
+
 def test_parity__non_blocking_and_blocking_timeout(database):
     """blocking=False and blocking_timeout return False when busy, `with` raises LockError"""
     holder = PostgresLock(database, "parity", timeout=30)

@@ -3,6 +3,6 @@ component: worker
 issues: []
 note: "Add an optional Postgres backend for distributed locks and the query concurrency semaphore, selected with `LOCK_BACKEND=postgres`. Redis remains the default."
 subtext: |
-  + Set `LOCK_POSTGRES_URI` (and optionally `LOCK_POSTGRES_SCHEMA`, `LOCK_POSTGRES_SSL_CA`, `LOCK_POSTGRES_SSL_CERT`, `LOCK_POSTGRES_SSL_KEY`) when enabling it
+  + Set `POSTGRES_URI` (and optionally `LOCK_POSTGRES_SCHEMA`, `POSTGRES_SSL_CA`, `POSTGRES_SSL_CERT`, `POSTGRES_SSL_KEY`) when enabling it
   + Switching `LOCK_BACKEND` in either direction is a cutover: drain all workers and restart API and workers together
   + The Postgres semaphore has no FIFO ordering and polls about every second

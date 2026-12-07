@@ -99,9 +99,9 @@ class LeaseSettings:
         """
         Build settings from environment variables
 
-        Reads LOCK_POSTGRES_URI (a SQLAlchemy URL such as postgresql+psycopg://user@host:5432/db),
-        LOCK_POSTGRES_SCHEMA, LOCK_POSTGRES_SSL_CA, LOCK_POSTGRES_SSL_CERT and
-        LOCK_POSTGRES_SSL_KEY.
+        Reads POSTGRES_URI (a SQLAlchemy URL such as postgresql+psycopg://user@host:5432/db),
+        LOCK_POSTGRES_SCHEMA, POSTGRES_SSL_CA, POSTGRES_SSL_CERT and
+        POSTGRES_SSL_KEY.
 
         Parameters
         ----------
@@ -115,16 +115,16 @@ class LeaseSettings:
         Raises
         ------
         ValueError
-            If LOCK_POSTGRES_URI is not set
+            If POSTGRES_URI is not set
         """
         env = os.environ if environ is None else environ
-        uri = env.get("LOCK_POSTGRES_URI")
+        uri = env.get("POSTGRES_URI")
         if not uri:
-            raise ValueError("LOCK_POSTGRES_URI must be set to use the Postgres lock backend")
+            raise ValueError("POSTGRES_URI must be set to use the Postgres lock backend")
         return cls(
             uri=uri,
             schema=env.get("LOCK_POSTGRES_SCHEMA", DEFAULT_SCHEMA),
-            ssl_ca=env.get("LOCK_POSTGRES_SSL_CA") or None,
-            ssl_cert=env.get("LOCK_POSTGRES_SSL_CERT") or None,
-            ssl_key=env.get("LOCK_POSTGRES_SSL_KEY") or None,
+            ssl_ca=env.get("POSTGRES_SSL_CA") or None,
+            ssl_cert=env.get("POSTGRES_SSL_CERT") or None,
+            ssl_key=env.get("POSTGRES_SSL_KEY") or None,
         )

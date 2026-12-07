@@ -184,7 +184,9 @@ class PostgresLock:
                 exc,
             )
             return
-        if not rows:
+        # An expired lease that nobody took over is still deleted, but it counts as lost, as in Redis
+        # where an expired key is gone and release() raises
+        if not rows or not rows[0]["live"]:
             raise LockNotOwnedError("Cannot release a lock that's no longer owned")
 
     def owned(self) -> bool:

@@ -46,7 +46,7 @@ class Statements:
             f"""
             DELETE FROM {table}
             WHERE key = :key AND slot = :slot AND owner = :owner
-            RETURNING 1
+            RETURNING expires_at > clock_timestamp() AS live
             """
         )
         self.owned: TextClause = text(

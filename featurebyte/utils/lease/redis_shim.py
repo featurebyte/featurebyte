@@ -25,7 +25,7 @@ class RedisWithPostgresLocks(Redis):  # type: ignore[type-arg]
 
     def get_lease_database(self) -> LeaseDatabase:
         """
-        Get the lease database (from the LOCK_POSTGRES_* environment unless one was set)
+        Get the lease database (from the POSTGRES_* environment unless one was set)
 
         Returns
         -------

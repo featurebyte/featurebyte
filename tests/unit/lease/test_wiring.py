@@ -44,8 +44,8 @@ def test_get_redis__postgres_returns_shim(monkeypatch):
     assert isinstance(client, RedisWithPostgresLocks)
     assert isinstance(client, Redis)
     # building the client opens no connection and needs no Postgres settings yet
-    monkeypatch.delenv("LOCK_POSTGRES_URI", raising=False)
-    with pytest.raises(ValueError, match="LOCK_POSTGRES_URI"):
+    monkeypatch.delenv("POSTGRES_URI", raising=False)
+    with pytest.raises(ValueError, match="POSTGRES_URI"):
         client.lock("name")
 
 

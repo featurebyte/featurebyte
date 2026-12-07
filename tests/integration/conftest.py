@@ -25,7 +25,6 @@ import pandas as pd
 import pymongo
 import pytest
 import pytest_asyncio
-import redis
 import yaml
 from bson import ObjectId
 from databricks import sql as databricks_sql
@@ -82,7 +81,7 @@ from featurebyte.service.online_store_table_version import OnlineStoreTableVersi
 from featurebyte.service.session_manager import SessionManagerService
 from featurebyte.service.task_manager import TaskManager
 from featurebyte.storage import LocalStorage
-from featurebyte.worker import get_celery
+from featurebyte.worker import get_celery, get_redis
 from featurebyte.worker.registry import TASK_REGISTRY_MAP
 from tests.source_types import SNOWFLAKE_SPARK_DATABRICKS_UNITY
 from tests.util.helper import truncate_timestamps
@@ -2293,7 +2292,7 @@ def mock_task_manager(persistent, storage):
                     "user": user,
                     "persistent": persistent,
                     "celery": Mock(),
-                    "redis": redis.from_url(TEST_REDIS_URI),
+                    "redis": get_redis(TEST_REDIS_URI),
                     "storage": storage,
                     "catalog_id": payload.catalog_id,
                 }
@@ -2398,7 +2397,7 @@ def task_manager_fixture(persistent, user, catalog, storage):
         celery=get_celery(),
         catalog_id=catalog.id,
         storage=storage,
-        redis=redis.from_url(TEST_REDIS_URI),
+        redis=get_redis(TEST_REDIS_URI),
     )
     return task_manager
 
@@ -2414,7 +2413,7 @@ def app_container_fixture(persistent, user, catalog, storage):
         "celery": get_celery(),
         "storage": storage,
         "catalog_id": catalog.id,
-        "redis": redis.from_url(TEST_REDIS_URI),
+        "redis": get_redis(TEST_REDIS_URI),
     }
     return LazyAppContainer(app_container_config=app_container_config, instance_map=instance_map)
 
@@ -2430,7 +2429,7 @@ def app_container_no_catalog_fixture(persistent, user, storage):
         "celery": get_celery(),
         "storage": storage,
         "catalog_id": DEFAULT_CATALOG_ID,
-        "redis": redis.from_url(TEST_REDIS_URI),
+        "redis": get_redis(TEST_REDIS_URI),
     }
     return LazyAppContainer(app_container_config=app_container_config, instance_map=instance_map)
 
