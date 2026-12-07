@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.11, <3.13"
 resolution-markers = [
   "python_full_version >= '3.12'",
@@ -1012,6 +1012,7 @@ name = "cyclonedx-python-lib"
 version = "11.11.0"
 source = {registry = "https://pypi.org/simple"}
 dependencies = [
+  {name = "jsonschema"},
   {name = "license-expression"},
   {name = "packageurl-python"},
   {name = "py-serializable"},
@@ -1025,7 +1026,6 @@ wheels = [
 
 [package.optional-dependencies]
 validation = [
-  {name = "jsonschema"},
   {name = "lxml"},
   {name = "referencing"}
 ]
@@ -1514,6 +1514,7 @@ requires-dist = [
   {name = "orjson", specifier = ">=3.11.6,<4"},
   {name = "pandas", specifier = ">=2"},
   {name = "pillow", specifier = ">=13.0.0,<14"},
+  {name = "psycopg", marker = "extra == 'server'", specifier = "==3.3.2"},
   {name = "pyarrow", specifier = ">=23.0.1"},
   {name = "pydantic", specifier = "~=2.8"},
   {name = "pydantic-extra-types", specifier = ">=2"},
@@ -1530,6 +1531,7 @@ requires-dist = [
   {name = "rich", specifier = ">=13"},
   {name = "smart-open", extras = ["azure", "gcs"], marker = "extra == 'server'"},
   {name = "snowflake-connector-python", marker = "extra == 'server'"},
+  {name = "sqlalchemy", marker = "extra == 'server'", specifier = ">=2.0.43,<2.1"},
   {name = "sqlglot", specifier = "~=25.0"},
   {name = "thrift-sasl", marker = "extra == 'server'"},
   {name = "typeguard", specifier = ">=4"},
@@ -1697,11 +1699,13 @@ server = [
   {name = "google-cloud-bigquery-storage"},
   {name = "mongoengine"},
   {name = "motor"},
+  {name = "psycopg"},
   {name = "pyhive", extra = ["hive-pure-sasl"]},
   {name = "redis"},
   {name = "requests-kerberos"},
   {name = "smart-open", extra = ["azure", "gcs"]},
   {name = "snowflake-connector-python"},
+  {name = "sqlalchemy"},
   {name = "thrift-sasl"},
   {name = "uvicorn", extra = ["standard"]},
   {name = "weasyprint"}
@@ -4089,6 +4093,19 @@ wheels = [
   {url = "https://files.pythonhosted.org/packages/79/87/157c8e7959ec39ced1b11cc93c730c4fb7f9d408569a6c59dbd92ceb35db/psutil-7.1.0-cp37-abi3-win32.whl", hash = "sha256:09ad740870c8d219ed8daae0ad3b726d3bf9a028a198e7f3080f6a1888b99bca", size = 244812, upload-time = "2025-09-17T20:15:07.462Z"},
   {url = "https://files.pythonhosted.org/packages/bf/e9/b44c4f697276a7a95b8e94d0e320a7bf7f3318521b23de69035540b39838/psutil-7.1.0-cp37-abi3-win_amd64.whl", hash = "sha256:57f5e987c36d3146c0dd2528cd42151cf96cd359b9d67cfff836995cc5df9a3d", size = 247965, upload-time = "2025-09-17T20:15:09.673Z"},
   {url = "https://files.pythonhosted.org/packages/26/65/1070a6e3c036f39142c2820c4b52e9243246fcfc3f96239ac84472ba361e/psutil-7.1.0-cp37-abi3-win_arm64.whl", hash = "sha256:6937cb68133e7c97b6cc9649a570c9a18ba0efebed46d8c5dae4c07fa1b67a07", size = 244971, upload-time = "2025-09-17T20:15:12.262Z"}
+]
+
+[[package]]
+name = "psycopg"
+version = "3.3.2"
+source = {registry = "https://pypi.org/simple"}
+dependencies = [
+  {name = "typing-extensions"},
+  {name = "tzdata", marker = "sys_platform == 'win32'"}
+]
+sdist = {url = "https://files.pythonhosted.org/packages/e0/1a/7d9ef4fdc13ef7f15b934c393edc97a35c281bb7d3c3329fbfcbe915a7c2/psycopg-3.3.2.tar.gz", hash = "sha256:707a67975ee214d200511177a6a80e56e654754c9afca06a7194ea6bbfde9ca7", size = 165630, upload-time = "2025-12-06T17:34:53.899Z"}
+wheels = [
+  {url = "https://files.pythonhosted.org/packages/8c/51/2779ccdf9305981a06b21a6b27e8547c948d85c41c76ff434192784a4c93/psycopg-3.3.2-py3-none-any.whl", hash = "sha256:3e94bc5f4690247d734599af56e51bae8e0db8e4311ea413f801fef82b14a99b", size = 212774, upload-time = "2025-12-06T17:31:41.414Z"}
 ]
 
 [[package]]

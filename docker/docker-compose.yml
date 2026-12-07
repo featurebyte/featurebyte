@@ -36,6 +36,20 @@ services:
     ports:
       - 36379:6379
 
+  postgres:
+    image: "postgres:17"
+    ports:
+      - 35432:5432  # Expose Postgres port (lock and semaphore leases)
+    environment:
+      # Local test database only: no password, never use this setting outside a throwaway container
+      - POSTGRES_HOST_AUTH_METHOD=trust
+    healthcheck:
+      test: pg_isready -U postgres
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
   spark-thrift:
     image: featurebyte/cluster-apache-spark:${SPARK_VERSION}
     ports:

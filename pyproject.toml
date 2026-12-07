@@ -88,7 +88,9 @@ server = [
   "smart-open[azure,gcs]",
   "snowflake-connector-python",
   "thrift-sasl",
-  "uvicorn[standard]"
+  "uvicorn[standard]",
+  "sqlalchemy>=2.0.43,<2.1",
+  "psycopg==3.3.2",
 ]
 
 [dependency-groups]

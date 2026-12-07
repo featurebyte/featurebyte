@@ -266,7 +266,7 @@ tasks:
     cmds:
       -  |-
         for i in {1..30}; do
-          [[ $(docker compose ls --format=json | jq '.[] | select(.Name == "featurebyte_docker") | .Status == "running(3)"') == "true" ]] && exit 0
+          [[ $(docker compose ls --format=json | jq '.[] | select(.Name == "featurebyte_docker") | .Status == "running(4)"') == "true" ]] && exit 0
           echo "Waiting for the test environment to be ready"
           sleep 2
         done

@@ -151,6 +151,7 @@ tasks:
     # NOTE: pip-licenses --allow-only is fail-fast (reports only the first
     # violation per run) - re-run after each fix to confirm nothing else is
     # hiding behind it.
+    # NOTE: psycopg (LGPL-3.0, BT1-approved 3.3.2) is ignored below, see OSS_POLICY.md ("Resolved findings").
     # NOTE: chardet, gssapi, pyphen are ignored below; rfc3987 was removed
     # entirely (see the override-dependencies comment in pyproject.toml).
     # See OSS_POLICY.md ("Resolved findings") for the full rationale on
@@ -163,7 +164,7 @@ tasks:
       - uv.lock
       - pyproject.toml
     cmds:
-      - uv run pip-licenses --partial-match --ignore-packages featurebyte featurebyte_freeware chardet gssapi pyphen --allow-only="${PERMISSIVE_LICENSES}"
+      - uv run pip-licenses --partial-match --ignore-packages featurebyte featurebyte_freeware chardet gssapi pyphen psycopg --allow-only="${PERMISSIVE_LICENSES}"
 
   sbom:
     desc: "Generate a CycloneDX SBOM for the distributed package (runtime + extras, not dev tooling), annotated with due-diligence data (distribution, manner of use, modification, license notes - see oss-annotations.yaml)"
