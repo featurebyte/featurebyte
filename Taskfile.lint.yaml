@@ -151,7 +151,6 @@ tasks:
     # NOTE: pip-licenses --allow-only is fail-fast (reports only the first
     # violation per run) - re-run after each fix to confirm nothing else is
     # hiding behind it.
-    # NOTE: psycopg (LGPL-3.0, BT1-approved 3.3.2) is ignored below, see OSS_POLICY.md ("Resolved findings").
     # NOTE: chardet, gssapi, pyphen are ignored below; rfc3987 was removed
     # entirely (see the override-dependencies comment in pyproject.toml).
     # See OSS_POLICY.md ("Resolved findings") for the full rationale on

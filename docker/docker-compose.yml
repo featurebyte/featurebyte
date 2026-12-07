@@ -39,9 +39,8 @@ services:
   postgres:
     image: "postgres:17"
     ports:
-      - 35432:5432  # Expose Postgres port (lock and semaphore leases)
+      - 35432:5432
     environment:
-      # Local test database only: no password, never use this setting outside a throwaway container
       - POSTGRES_HOST_AUTH_METHOD=trust
     healthcheck:
       test: pg_isready -U postgres

@@ -19,6 +19,7 @@ from redis.client import Redis
 from featurebyte import logging
 from featurebyte.models.periodic_task import PeriodicTask
 from featurebyte.models.task import Task
+from featurebyte.utils.lease.config import LOCK_BACKEND_POSTGRES, get_lock_backend
 from featurebyte.utils.messaging import REDIS_URI
 from featurebyte.utils.persistent import DATABASE_NAME, MONGO_URI
 from featurebyte.worker.loader import NoPrefetchTaskLoader
@@ -41,6 +42,11 @@ def get_redis(redis_uri: str = REDIS_URI) -> Redis[Any]:
     -------
     Redis[Any]
     """
+    if get_lock_backend() == LOCK_BACKEND_POSTGRES:
+        # Locks and the concurrency semaphore live in Postgres, everything else stays in Redis
+        from featurebyte.utils.lease import RedisWithPostgresLocks
+
+        return RedisWithPostgresLocks.from_url(redis_uri)
     return Redis.from_url(redis_uri)
 
 

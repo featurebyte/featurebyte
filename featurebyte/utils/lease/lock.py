@@ -40,6 +40,38 @@ POLL_START_SECONDS = 0.1
 POLL_MAX_SECONDS = 1.0
 
 
+def poll_delay(interval: float) -> float:
+    """
+    Time to wait before the next attempt, with jitter so waiters do not poll in step
+
+    Parameters
+    ----------
+    interval: float
+        Current polling interval in seconds
+
+    Returns
+    -------
+    float
+    """
+    return interval * random.uniform(0.75, 1.25)
+
+
+def next_poll_interval(interval: float) -> float:
+    """
+    Back off the polling interval, up to POLL_MAX_SECONDS
+
+    Parameters
+    ----------
+    interval: float
+        Current polling interval in seconds
+
+    Returns
+    -------
+    float
+    """
+    return min(interval * 1.5, POLL_MAX_SECONDS)
+
+
 class PostgresLock:
     """
     A lock stored as one row of the lease table (slot 0)
@@ -120,9 +152,9 @@ class PostgresLock:
             )
             if remaining is not None and remaining <= 0:
                 return False
-            delay = interval * random.uniform(0.75, 1.25)
+            delay = poll_delay(interval)
             time.sleep(delay if remaining is None else min(delay, remaining))
-            interval = min(interval * 1.5, POLL_MAX_SECONDS)
+            interval = next_poll_interval(interval)
 
     def release(self) -> None:
         """

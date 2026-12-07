@@ -14,6 +14,7 @@ from redis import Redis
 from redis.exceptions import LockNotOwnedError
 
 from featurebyte.session.base import LONG_RUNNING_EXECUTE_QUERY_TIMEOUT_SECONDS
+from featurebyte.utils.lease import PostgresSemaphore, RedisWithPostgresLocks
 
 SEMAPHORE_TIMEOUT_SECONDS = 30
 
@@ -211,6 +212,41 @@ class RedisFairCountingSemaphore:
         await self._release_semaphore()
 
 
+def _make_semaphore(redis: Redis[Any], key: str, limit: int) -> Any:
+    """
+    Create the semaphore for the backend of the redis client. RedisFairCountingSemaphore must never
+    get the Postgres-lock client: it calls redis.lock() internally around its atomic section, which
+    would put its inner lock in Postgres and its counters in Redis.
+
+    Parameters
+    ----------
+    redis: Redis[Any]
+        Redis client
+    key: str
+        Semaphore key
+    limit: int
+        Maximum number of holders
+
+    Returns
+    -------
+    Any
+        An async context manager
+    """
+    if isinstance(redis, RedisWithPostgresLocks):
+        return PostgresSemaphore(
+            database=redis.get_lease_database(),
+            key=key,
+            limit=limit,
+            timeout=LONG_RUNNING_EXECUTE_QUERY_TIMEOUT_SECONDS,
+        )
+    return RedisFairCountingSemaphore(
+        redis=redis,
+        key=key,
+        limit=limit,
+        timeout=LONG_RUNNING_EXECUTE_QUERY_TIMEOUT_SECONDS,
+    )
+
+
 def asyncio_gather(
     *coros: Coroutine[Any, Any, Any],
     redis: Redis[Any],
@@ -250,12 +286,7 @@ def asyncio_gather(
 
     # Run coroutines with a semaphore
     async def _coro(coro: Coroutine[Any, Any, Any]) -> Any:
-        async with RedisFairCountingSemaphore(
-            redis=redis,
-            key=semaphore_key,
-            limit=max_concurrency,
-            timeout=LONG_RUNNING_EXECUTE_QUERY_TIMEOUT_SECONDS,
-        ):
+        async with _make_semaphore(redis, semaphore_key, max_concurrency):
             nonlocal failed, tasks, tasks_canceled
             if failed:
                 # Close unawaited coroutines on failure

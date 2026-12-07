@@ -13,6 +13,41 @@ _IDENTIFIER_PATTERN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,62}$")
 
 DEFAULT_SCHEMA = "featurebyte"
 
+LOCK_BACKEND_REDIS = "redis"
+LOCK_BACKEND_POSTGRES = "postgres"
+
+
+def get_lock_backend(environ: Optional[Mapping[str, str]] = None) -> str:
+    """
+    Get the backend of locks and the concurrency semaphore from LOCK_BACKEND (redis or postgres).
+
+    The default is redis. Every process must use the same backend: a Redis lock and a Postgres lock
+    with the same name do not exclude each other, and the API pods take locks too, not only the
+    workers. Changing LOCK_BACKEND in either direction, rollback included, is a cutover: stop or
+    drain all workers, then restart the API and worker pods together with the new value. A rolling
+    update that leaves both values running at once is not allowed.
+
+    Parameters
+    ----------
+    environ: Optional[Mapping[str, str]]
+        Environment to read, defaults to os.environ
+
+    Returns
+    -------
+    str
+        "redis" or "postgres"
+
+    Raises
+    ------
+    ValueError
+        If LOCK_BACKEND has another value
+    """
+    env = os.environ if environ is None else environ
+    backend = env.get("LOCK_BACKEND", LOCK_BACKEND_REDIS).strip().lower() or LOCK_BACKEND_REDIS
+    if backend not in {LOCK_BACKEND_REDIS, LOCK_BACKEND_POSTGRES}:
+        raise ValueError(f"LOCK_BACKEND must be 'redis' or 'postgres', got {backend!r}")
+    return backend
+
 
 def validate_identifier(value: str) -> str:
     """
