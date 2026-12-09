@@ -2288,9 +2288,10 @@ def mock_task_manager(persistent, storage):
                 kwargs["task_output_path"] = payload.task_output_path
                 task_id = str(uuid4())
                 user = User(id=kwargs.get("user_id"))
+                task_persistent = get_new_persistent(persistent._database)[0]
                 instance_map = {
                     "user": user,
-                    "persistent": persistent,
+                    "persistent": task_persistent,
                     "celery": Mock(),
                     "redis": get_redis(TEST_REDIS_URI),
                     "storage": storage,
