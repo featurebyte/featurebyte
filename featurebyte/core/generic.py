@@ -102,10 +102,6 @@ class QueryObject(FeatureByteBaseModel):
         return self.graph.get_node_by_name(self.node_name)
 
     @property
-    @cachedmethod(
-        cache=operator.attrgetter("_operation_structure_cache"),
-        key=get_operation_structure_cache_key,
-    )
     def operation_structure_info(self) -> OperationStructureInfo:
         """
         Returns the operation structure info of the current node
@@ -114,6 +110,13 @@ class QueryObject(FeatureByteBaseModel):
         -------
         OperationStructureInfo
         """
+        return self._operation_structure_info()
+
+    @cachedmethod(
+        cache=operator.attrgetter("_operation_structure_cache"),
+        key=get_operation_structure_cache_key,
+    )
+    def _operation_structure_info(self) -> OperationStructureInfo:
         return self.graph.extract_operation_structure_info(self.node, keep_all_source_columns=True)
 
     @property

@@ -338,7 +338,6 @@ class ItemTable(TableApiObject):
         )
 
     @property
-    @cachedmethod(cache=operator.attrgetter("_cache"), key=get_default_job_setting_cache_key)
     def default_feature_job_setting(self) -> Optional[FeatureJobSettingUnion]:
         """
         Returns the default feature job setting for the table.
@@ -353,6 +352,10 @@ class ItemTable(TableApiObject):
         -------
         Optional[FeatureJobSettingUnion]
         """
+        return self._default_feature_job_setting()
+
+    @cachedmethod(cache=operator.attrgetter("_cache"), key=get_default_job_setting_cache_key)
+    def _default_feature_job_setting(self) -> Optional[FeatureJobSettingUnion]:
         try:
             return EventTable.get_by_id(self.event_table_id).default_feature_job_setting
         except RecordRetrievalException:

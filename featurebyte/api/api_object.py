@@ -115,7 +115,6 @@ class ApiObject(FeatureByteBaseDocumentModel, AsyncMixin):
         return construct_repr_string(self, info_repr)
 
     @property
-    @cachedmethod(cache=operator.attrgetter("_cache"), key=get_api_object_cache_key)
     def cached_model(self: ModelT) -> ModelT:
         """
         Retrieve the model stored the persistent (result of this property will be cached within the time-to-live
@@ -126,6 +125,10 @@ class ApiObject(FeatureByteBaseDocumentModel, AsyncMixin):
         -------
         FeatureByteBaseDocumentModel
         """
+        return self._cached_model()
+
+    @cachedmethod(cache=operator.attrgetter("_cache"), key=get_api_object_cache_key)
+    def _cached_model(self: ModelT) -> ModelT:
         return self._get_schema(**self._get_object_dict_by_id(id_value=self.id))  # type: ignore
 
     @property
