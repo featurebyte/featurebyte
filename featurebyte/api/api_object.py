@@ -125,11 +125,12 @@ class ApiObject(FeatureByteBaseDocumentModel, AsyncMixin):
         -------
         FeatureByteBaseDocumentModel
         """
-        return get_or_compute(  # type: ignore[no-any-return]
-            self._cache,
-            get_api_object_cache_key(self),
-            lambda: self._get_schema(**self._get_object_dict_by_id(id_value=self.id)),
-        )
+        obj: Any = self
+
+        def _compute() -> ModelT:
+            return obj._get_schema(**obj._get_object_dict_by_id(id_value=obj.id))  # type: ignore[no-any-return]
+
+        return get_or_compute(obj._cache, get_api_object_cache_key(obj), _compute)
 
     @property
     def saved(self) -> bool:

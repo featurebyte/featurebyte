@@ -3,18 +3,19 @@ Helpers for memoizing results in cachetools-compatible caches
 """
 
 import functools
-from typing import Any, Callable, Coroutine, MutableMapping, TypeVar
+from typing import Any, Callable, Coroutine, MutableMapping, ParamSpec, TypeVar
 
 from cachetools import keys
 
 T = TypeVar("T")
-AsyncFunc = Callable[..., Coroutine[Any, Any, T]]
+P = ParamSpec("P")
+AsyncFunc = Callable[P, Coroutine[Any, Any, T]]
 
 
 def async_cached(
     cache: MutableMapping[Any, Any],
     key: Callable[..., Any] = keys.hashkey,
-) -> Callable[[AsyncFunc[T]], AsyncFunc[T]]:
+) -> Callable[[AsyncFunc[P, T]], AsyncFunc[P, T]]:
     """
     Decorator to memoize the result of a coroutine function in the given cache.
 
@@ -30,12 +31,12 @@ def async_cached(
 
     Returns
     -------
-    Callable[[AsyncFunc[T]], AsyncFunc[T]]
+    Callable[[AsyncFunc[P, T]], AsyncFunc[P, T]]
     """
 
-    def decorator(func: AsyncFunc[T]) -> AsyncFunc[T]:
+    def decorator(func: AsyncFunc[P, T]) -> AsyncFunc[P, T]:
         @functools.wraps(func)
-        async def wrapper(*args: Any, **kwargs: Any) -> T:
+        async def wrapper(*args: P.args, **kwargs: P.kwargs) -> T:
             cache_key = key(*args, **kwargs)
             try:
                 return cache[cache_key]  # type: ignore[no-any-return]

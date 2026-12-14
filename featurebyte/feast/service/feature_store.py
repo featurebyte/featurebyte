@@ -115,7 +115,7 @@ def _get_feast_feature_store_cache_key(
     feature_store: FeatureStoreModel,
     offline_store_credentials: Any,
     online_store_config: Optional[FeastConfigBaseModel],
-    effective_online_store_id: ObjectId,
+    effective_online_store_id: Optional[ObjectId],
 ) -> Any:
     _ = offline_store_credentials, online_store_config
     cache_key = (
@@ -135,7 +135,7 @@ async def _get_feast_feature_store(
     feature_store: FeatureStoreModel,
     offline_store_credentials: Any,
     online_store_config: Optional[FeastConfigBaseModel],
-    effective_online_store_id: ObjectId,
+    effective_online_store_id: Optional[ObjectId],
 ) -> FeastFeatureStore:
     feast_feature_store = create_feast_feature_store(
         project_name=feast_registry.name,
@@ -241,7 +241,7 @@ class FeastFeatureStoreService:
             online_store_config=online_store_config,
             effective_online_store_id=online_store_doc.id if online_store_doc else None,
         )
-        return feast_feature_store  # type:ignore
+        return feast_feature_store
 
     async def get_feast_feature_store_for_deployment(
         self, deployment: DeploymentModel
