@@ -317,18 +317,6 @@ wheels = [
 ]
 
 [[package]]
-name = "asyncache"
-version = "0.3.1"
-source = {registry = "https://pypi.org/simple"}
-dependencies = [
-  {name = "cachetools"}
-]
-sdist = {url = "https://files.pythonhosted.org/packages/49/cf/17f8a6b6b97f77b5981fbce1266913e718daaa3467b46f60a785cbaadc29/asyncache-0.3.1.tar.gz", hash = "sha256:9a1e60a75668e794657489bdea6540ee7e3259c483517b934670db7600bf5035", size = 3797, upload-time = "2022-11-15T10:06:47.476Z"}
-wheels = [
-  {url = "https://files.pythonhosted.org/packages/2f/94/51927deb4f40872361ec4f5534f68f7a9ce81c4ef20bf5cd765307f4c15d/asyncache-0.3.1-py3-none-any.whl", hash = "sha256:ef20a1024d265090dd1e0785c961cf98b9c32cc7d9478973dcf25ac1b80011f5", size = 3722, upload-time = "2022-11-15T10:06:45.546Z"}
-]
-
-[[package]]
 name = "attrs"
 version = "25.3.0"
 source = {registry = "https://pypi.org/simple"}
@@ -634,11 +622,11 @@ filecache = [
 
 [[package]]
 name = "cachetools"
-version = "5.5.2"
+version = "8.0.5"
 source = {registry = "https://pypi.org/simple"}
-sdist = {url = "https://files.pythonhosted.org/packages/6c/81/3747dad6b14fa2cf53fcf10548cf5aea6913e96fab41a3c198676f8948a5/cachetools-5.5.2.tar.gz", hash = "sha256:1a661caa9175d26759571b2e19580f9d6393969e5dfca11fdb1f947a23e640d4", size = 28380, upload-time = "2025-02-20T21:01:19.524Z"}
+sdist = {url = "https://files.pythonhosted.org/packages/70/8f/a366660659cbbb76e9667021694495a74d4078074320cd6d757aeaa79fa2/cachetools-8.0.5.tar.gz", hash = "sha256:cc2dbc2ee6c37e275b479eb2d3600582ac084a2018c19d2365be32f039264300", size = 55050, upload-time = "2026-12-01T22:56:24.833Z"}
 wheels = [
-  {url = "https://files.pythonhosted.org/packages/72/76/20fa66124dbe6be5cafeb312ece67de6b61dd91a0247d1ea13db4ebb33c2/cachetools-5.5.2-py3-none-any.whl", hash = "sha256:d26a22bcc62eb95c3beabd9f1ee5e820d3d2704fe2967cbe350e20c8ffcd3f0a", size = 10080, upload-time = "2025-02-20T21:01:16.647Z"}
+  {url = "https://files.pythonhosted.org/packages/57/5b/ccd719f903d8b6afef153162b51d90fb39fd3fa839203f717b61b6bf1594/cachetools-8.0.5-py3-none-any.whl", hash = "sha256:bfde872a3964b249d4d8ff61a426010e44b2fa95c1984685831f84ceb678dca6", size = 19843, upload-time = "2026-12-01T22:56:23.294Z"}
 ]
 
 [[package]]
@@ -1508,7 +1496,6 @@ requires-dist = [
   {name = "aioboto3", marker = "extra == 'server'"},
   {name = "aiofiles", specifier = ">=24"},
   {name = "alive-progress", specifier = ">=3"},
-  {name = "asyncache", marker = "extra == 'server'"},
   {name = "black", specifier = ">=26.10.1,<27"},
   {name = "cachetools", specifier = ">=5"},
   {name = "celery", extras = ["redis"], marker = "extra == 'server'"},
@@ -1704,7 +1691,6 @@ test = [
 [package.optional-dependencies]
 server = [
   {name = "aioboto3"},
-  {name = "asyncache"},
   {name = "celery", extra = ["redis"]},
   {name = "celerybeat-mongo"},
   {name = "databricks-sdk"},
@@ -1961,16 +1947,15 @@ grpc = [
 
 [[package]]
 name = "google-auth"
-version = "2.40.3"
+version = "2.63.5"
 source = {registry = "https://pypi.org/simple"}
 dependencies = [
-  {name = "cachetools"},
-  {name = "pyasn1-modules"},
-  {name = "rsa"}
+  {name = "cryptography"},
+  {name = "pyasn1-modules"}
 ]
-sdist = {url = "https://files.pythonhosted.org/packages/9e/9b/e92ef23b84fa10a64ce4831390b7a4c2e53c0132568d99d4ae61d04c8855/google_auth-2.40.3.tar.gz", hash = "sha256:500c3a29adedeb36ea9cf24b8d10858e152f2412e3ca37829b3fa18e33d63b77", size = 281029, upload-time = "2025-06-04T18:04:57.577Z"}
+sdist = {url = "https://files.pythonhosted.org/packages/46/31/daba05bec1f2de2961d2e6d8450c403366f2db802c061e8bcff7abdf25a1/google_auth-2.63.5.tar.gz", hash = "sha256:bfe8f0e09f8e58e8e4c84cb05852a6ec7cfc41f843700b5ff79f3fd77e06914f", size = 444816, upload-time = "2026-12-10T20:53:31.582Z"}
 wheels = [
-  {url = "https://files.pythonhosted.org/packages/17/63/b19553b658a1692443c62bd07e5868adaa0ad746a0751ba62c59568cd45b/google_auth-2.40.3-py2.py3-none-any.whl", hash = "sha256:1370d4593e86213563547f97a92752fc658456fe4514c809544f330fed45a7ca", size = 216137, upload-time = "2025-06-04T18:04:55.573Z"}
+  {url = "https://files.pythonhosted.org/packages/c9/98/c344baeb053e3d851198825e4f7bbc2a9ee25e8fb47ff7d2e846c0f1dc33/google_auth-2.63.5-py3-none-any.whl", hash = "sha256:f3f9ca7647419e331d8e3683f4347afc0ef55e7d1f7e7d350de3291fa8dfaf42", size = 282384, upload-time = "2026-12-10T20:53:29.905Z"}
 ]
 
 [[package]]
@@ -4925,18 +4910,6 @@ wheels = [
   {url = "https://files.pythonhosted.org/packages/6a/24/e3e72d265121e00b063aef3e3501e5b2473cf1b23511d56e529531acf01e/rpds_py-0.27.1-pp311-pypy311_pp73-musllinux_1_2_aarch64.whl", hash = "sha256:94c44ee01fd21c9058f124d2d4f0c9dc7634bec93cd4b38eefc385dabe71acbf", size = 560003, upload-time = "2025-08-27T12:16:08.06Z"},
   {url = "https://files.pythonhosted.org/packages/26/ca/f5a344c534214cc2d41118c0699fffbdc2c1bc7046f2a2b9609765ab9c92/rpds_py-0.27.1-pp311-pypy311_pp73-musllinux_1_2_i686.whl", hash = "sha256:df8b74962e35c9249425d90144e721eed198e6555a0e22a563d29fe4486b51f6", size = 590482, upload-time = "2025-08-27T12:16:10.137Z"},
   {url = "https://files.pythonhosted.org/packages/ce/08/4349bdd5c64d9d193c360aa9db89adeee6f6682ab8825dca0a3f535f434f/rpds_py-0.27.1-pp311-pypy311_pp73-musllinux_1_2_x86_64.whl", hash = "sha256:dc23e6820e3b40847e2f4a7726462ba0cf53089512abe9ee16318c366494c17a", size = 556523, upload-time = "2025-08-27T12:16:12.188Z"}
-]
-
-[[package]]
-name = "rsa"
-version = "4.9.1"
-source = {registry = "https://pypi.org/simple"}
-dependencies = [
-  {name = "pyasn1"}
-]
-sdist = {url = "https://files.pythonhosted.org/packages/da/8a/22b7beea3ee0d44b1916c0c1cb0ee3af23b700b6da9f04991899d0c555d4/rsa-4.9.1.tar.gz", hash = "sha256:e7bdbfdb5497da4c07dfd35530e1a902659db6ff241e39d9953cad06ebd0ae75", size = 29034, upload-time = "2025-04-16T09:51:18.218Z"}
-wheels = [
-  {url = "https://files.pythonhosted.org/packages/64/8d/0133e4eb4beed9e425d9a98ed6e081a55d195481b7632472be1af08d2f6b/rsa-4.9.1-py3-none-any.whl", hash = "sha256:68635866661c6836b8d39430f97a996acbd61bfa49406748ea243539fe239762", size = 34696, upload-time = "2025-04-16T09:51:17.142Z"}
 ]
 
 [[package]]

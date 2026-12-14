@@ -5,13 +5,13 @@ This module contains classes for constructing feast repository config
 import tempfile
 from typing import Any, Optional
 
-from asyncache import cached
 from bson import ObjectId
 from cachetools import LRUCache
 from feast import FeatureStore as BaseFeastFeatureStore
 from feast.protos.feast.core.Registry_pb2 import Registry as RegistryProto
 from feast.repo_config import FeastConfigBaseModel
 
+from featurebyte.common.cache_util import async_cached
 from featurebyte.feast.model.registry import FeastRegistryModel
 from featurebyte.feast.service.registry import FeastRegistryService
 from featurebyte.feast.utils.registry_construction import (
@@ -129,7 +129,7 @@ def _get_feast_feature_store_cache_key(
     return cache_key
 
 
-@cached(cache=feast_feature_store_cache, key=_get_feast_feature_store_cache_key)
+@async_cached(cache=feast_feature_store_cache, key=_get_feast_feature_store_cache_key)
 async def _get_feast_feature_store(
     feast_registry: FeastRegistryModel,
     feature_store: FeatureStoreModel,

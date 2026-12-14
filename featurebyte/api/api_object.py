@@ -4,13 +4,12 @@ ApiObject class
 
 from __future__ import annotations
 
-import operator
 from http import HTTPStatus
 from typing import Any, Callable, ClassVar, Dict, List, Optional, Type, TypeVar, Union
 
 import pandas as pd
 from bson import ObjectId
-from cachetools import TTLCache, cachedmethod
+from cachetools import TTLCache
 from cachetools.keys import hashkey
 from pandas import DataFrame
 from typeguard import typechecked
@@ -23,6 +22,7 @@ from featurebyte.api.api_object_util import (
     iterate_api_object_using_paginated_routes,
 )
 from featurebyte.api.mixin import AsyncMixin
+from featurebyte.common.cache_util import get_or_compute
 from featurebyte.common.formatting_util import InfoDict
 from featurebyte.common.utils import construct_repr_string
 from featurebyte.config import Configurations
@@ -125,11 +125,11 @@ class ApiObject(FeatureByteBaseDocumentModel, AsyncMixin):
         -------
         FeatureByteBaseDocumentModel
         """
-        return self._cached_model()
-
-    @cachedmethod(cache=operator.attrgetter("_cache"), key=get_api_object_cache_key)
-    def _cached_model(self: ModelT) -> ModelT:
-        return self._get_schema(**self._get_object_dict_by_id(id_value=self.id))  # type: ignore
+        return get_or_compute(  # type: ignore[no-any-return]
+            self._cache,
+            get_api_object_cache_key(self),
+            lambda: self._get_schema(**self._get_object_dict_by_id(id_value=self.id)),
+        )
 
     @property
     def saved(self) -> bool:

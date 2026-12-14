@@ -8,11 +8,11 @@ import time
 from asyncio.exceptions import TimeoutError
 from typing import Any, Hashable, Optional
 
-from asyncache import cached
 from cachetools import keys
 from pydantic import ValidationError
 
 from featurebyte import SourceType, get_logger  # type: ignore
+from featurebyte.common.cache_util import async_cached
 from featurebyte.enum import StrEnum
 from featurebyte.exception import CredentialsError, SessionInitializationTimeOut
 from featurebyte.models.base import User
@@ -138,7 +138,7 @@ def _session_hash_key(item: str, params: str, timeout: float) -> tuple[Hashable,
     return keys.hashkey(item=item, params=params)
 
 
-@cached(cache=session_cache, key=_session_hash_key)
+@async_cached(cache=session_cache, key=_session_hash_key)
 async def get_session(item: str, params: str, timeout: float) -> BaseSession:
     """
     Retrieve or create a new session for the given database source key. If a new session is created,
