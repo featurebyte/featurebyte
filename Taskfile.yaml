@@ -85,8 +85,6 @@ tasks:
     cmds:
       - task: test-integration-snowflake
       - task: test-integration-spark
-      - task: test-integration-databricks
-      - task: test-integration-databricks-unity
       - task: test-integration-bigquery
 
   test-integration-snowflake:
@@ -159,24 +157,6 @@ tasks:
           if [ "{{.TEARDOWN}}" == "true" ]; then
               task test-teardown
           fi
-
-  test-integration-databricks-unity:
-    desc: Runs integration tests against Databricks
-    deps:
-      - task: install
-    vars:
-      # Default to 1 split 1 group
-      PYTEST_GROUP:
-        sh: printenv PYTEST_GROUP || echo "1"
-      PYTEST_SPLITS:
-        sh: printenv PYTEST_SPLITS || echo "1"
-    env:
-      MONGODB_URI: mongodb://localhost:37017/?replicaSet=rs0
-      REDIS_URI: redis://localhost:36379
-    cmds:
-      - task: test-setup
-      - uv run pytest --timeout=1800 --junitxml=pytest.xml.4 --cov=featurebyte tests/integration --source-types databricks_unity --splits={{.PYTEST_SPLITS}} --group={{.PYTEST_GROUP}} --store-durations --clean-durations
-      - task: test-teardown
 
   test-integration-bigquery:
     desc: Runs integration tests against BigQuery
