@@ -35,6 +35,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Setup Gradle (cache dependencies)
+        uses: gradle/actions/setup-gradle@v5
       - uses: ./.github/actions/codeartifact-token
         with:
           role: publish

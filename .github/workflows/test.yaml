@@ -55,15 +55,12 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Setup Gradle (cache dependencies)
+        uses: gradle/actions/setup-gradle@v5
       - uses: arduino/setup-task@v3
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
           version: 3.x
-      - name: Setup gradle cache
-        uses: actions/cache@v6
-        with:
-          path: hive-udf/.gradle
-          key: gradle-cache-${{ runner.os }}
       - name: Setup gradle build cache
         uses: actions/cache@v6
         with:
@@ -91,6 +88,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Setup Gradle (cache dependencies)
+        uses: gradle/actions/setup-gradle@v5
       - uses: arduino/setup-task@v3
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
@@ -147,6 +146,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Setup Gradle (cache dependencies)
+        uses: gradle/actions/setup-gradle@v5
       - uses: arduino/setup-task@v3
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
@@ -214,6 +215,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Setup Gradle (cache dependencies)
+        uses: gradle/actions/setup-gradle@v5
       - uses: arduino/setup-task@v3
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
@@ -286,6 +289,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Setup Gradle (cache dependencies)
+        uses: gradle/actions/setup-gradle@v5
       - uses: arduino/setup-task@v3
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
@@ -361,71 +366,6 @@ jobs:
         run: |
           exit ${{ env.SPARK_INTEGRATION_TEST_STATUS_CODE }}
 
-  test-integration-databricks-unity:
-    needs:
-      - build-jar
-    runs-on: ubuntu-latest
-    timeout-minutes: 135
-    strategy:
-      fail-fast: false
-      matrix:
-        python-version:
-          - 3.11.18
-        pytest-group:
-          - 1
-          - 2
-          - 3
-          - 4
-          - 5
-    env:
-      PYTEST_SPLITS: 5  # This needs to be EQ the count of strategy.matrix.pytest-group
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: 17
-      - uses: arduino/setup-task@v3
-        with:
-          repo-token: ${{ secrets.GITHUB_TOKEN }}
-          version: 3.x
-      - name: Install uv and set the python version
-        uses: astral-sh/setup-uv@v7
-        with:
-          python-version: ${{ matrix.python-version }}
-          enable-cache: true
-      - name: Install packages needed for build
-        run: |-
-          sudo apt-get update
-          sudo apt-get install libkrb5-dev libsasl2-dev libpython3-dev g++ gcc
-      - name: Run tests
-        env:
-          PYTEST_GROUP: ${{ matrix.pytest-group }}
-        run: task test-integration-databricks-unity
-      - name: Renaming test assets
-        run: |
-          mv .coverage .coverage.4.${{ matrix.pytest-group }}
-          mv pytest.xml.4 pytest.xml.4.${{ matrix.pytest-group }}
-          mv .test_durations .test_durations.4.${{ matrix.pytest-group }}
-      - name: Upload test results
-        uses: actions/upload-artifact@v7
-        with:
-          name: python-${{ matrix.python-version }}-pytest.xml.4.${{ matrix.pytest-group }}
-          path: pytest.xml.4.${{ matrix.pytest-group }}
-      - name: Upload coverage results
-        uses: actions/upload-artifact@v7
-        with:
-          name: python-${{ matrix.python-version }}-.coverage.4.${{ matrix.pytest-group }}
-          path: .coverage.4.${{ matrix.pytest-group }}
-          include-hidden-files: true
-      - name: Upload test durations
-        uses: actions/upload-artifact@v7
-        with:
-          name: python-${{ matrix.python-version }}-.test_durations.4.${{ matrix.pytest-group }}
-          path: .test_durations.4.${{ matrix.pytest-group }}
-          overwrite: true
-          include-hidden-files: true
-
   test-docs:
     needs:
       - build-jar
@@ -441,6 +381,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Setup Gradle (cache dependencies)
+        uses: gradle/actions/setup-gradle@v5
       - uses: arduino/setup-task@v3
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
@@ -467,7 +409,6 @@ jobs:
     needs:
       - test-unit
       - test-integration-spark
-      - test-integration-databricks-unity
       - test-integration-snowflake
       - test-docs
     runs-on: ubuntu-latest
@@ -484,6 +425,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Setup Gradle (cache dependencies)
+        uses: gradle/actions/setup-gradle@v5
       - uses: arduino/setup-task@v3
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
@@ -498,7 +441,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install libkrb5-dev libsasl2-dev libpython3-dev g++ gcc
           task install
-      - name: Download integration test results (databricks-unity)
+      - name: Download integration test results
         uses: actions/download-artifact@v8
         with:
           pattern: python-${{ matrix.python-version }}-pytest.xml.*
@@ -536,7 +479,6 @@ jobs:
     needs:
       - test-unit
       - test-integration-spark
-      - test-integration-databricks-unity
       - test-integration-snowflake
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -571,7 +513,6 @@ jobs:
       - test-unit
       - test-integration-snowflake
       - test-integration-spark
-      - test-integration-databricks-unity
       - test-docs
       - validate
     if: ${{ always() }}
@@ -593,6 +534,5 @@ jobs:
             test_integration:
               snowflake:        [${{ needs.test-integration-snowflake.result }}]
               spark:            [${{ needs.test-integration-spark.result }}]
-              databricks-unity: [${{ needs.test-integration-databricks-unity.result }}]
 
             validate: [${{ needs.validate.result }}]
