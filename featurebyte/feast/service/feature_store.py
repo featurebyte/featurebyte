@@ -5,13 +5,13 @@ This module contains classes for constructing feast repository config
 import tempfile
 from typing import Any, Optional
 
-from asyncache import cached
 from bson import ObjectId
 from cachetools import LRUCache
 from feast import FeatureStore as BaseFeastFeatureStore
 from feast.protos.feast.core.Registry_pb2 import Registry as RegistryProto
 from feast.repo_config import FeastConfigBaseModel
 
+from featurebyte.common.cache_util import async_cached
 from featurebyte.feast.model.registry import FeastRegistryModel
 from featurebyte.feast.service.registry import FeastRegistryService
 from featurebyte.feast.utils.registry_construction import (
@@ -115,7 +115,7 @@ def _get_feast_feature_store_cache_key(
     feature_store: FeatureStoreModel,
     offline_store_credentials: Any,
     online_store_config: Optional[FeastConfigBaseModel],
-    effective_online_store_id: ObjectId,
+    effective_online_store_id: Optional[ObjectId],
 ) -> Any:
     _ = offline_store_credentials, online_store_config
     cache_key = (
@@ -129,13 +129,13 @@ def _get_feast_feature_store_cache_key(
     return cache_key
 
 
-@cached(cache=feast_feature_store_cache, key=_get_feast_feature_store_cache_key)
+@async_cached(cache=feast_feature_store_cache, key=_get_feast_feature_store_cache_key)
 async def _get_feast_feature_store(
     feast_registry: FeastRegistryModel,
     feature_store: FeatureStoreModel,
     offline_store_credentials: Any,
     online_store_config: Optional[FeastConfigBaseModel],
-    effective_online_store_id: ObjectId,
+    effective_online_store_id: Optional[ObjectId],
 ) -> FeastFeatureStore:
     feast_feature_store = create_feast_feature_store(
         project_name=feast_registry.name,
@@ -241,7 +241,7 @@ class FeastFeatureStoreService:
             online_store_config=online_store_config,
             effective_online_store_id=online_store_doc.id if online_store_doc else None,
         )
-        return feast_feature_store  # type:ignore
+        return feast_feature_store
 
     async def get_feast_feature_store_for_deployment(
         self, deployment: DeploymentModel

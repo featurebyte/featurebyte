@@ -8,11 +8,12 @@ import operator
 from abc import abstractmethod
 from typing import TYPE_CHECKING, Any, ClassVar, Dict, Optional, Tuple, TypeVar
 
-from cachetools import LRUCache, cachedmethod
+from cachetools import LRUCache
 from cachetools.keys import hashkey
 from pydantic import Field, model_validator
 from typeguard import typechecked
 
+from featurebyte.common.cache_util import method_cached
 from featurebyte.common.utils import get_version
 from featurebyte.models.base import FeatureByteBaseModel, PydanticObjectId
 from featurebyte.models.feature_store import FeatureStoreModel
@@ -102,7 +103,7 @@ class QueryObject(FeatureByteBaseModel):
         return self.graph.get_node_by_name(self.node_name)
 
     @property
-    @cachedmethod(
+    @method_cached(
         cache=operator.attrgetter("_operation_structure_cache"),
         key=get_operation_structure_cache_key,
     )

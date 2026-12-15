@@ -1,0 +1,13 @@
+change_type: bug_fix
+
+component: dependencies
+
+issues: ["#3397"]
+
+note: "Fix compatibility with cachetools 8, which raised `TypeError: Cannot call @cachedmethod descriptor directly` (for example from `EventTable.initialize_default_feature_job_setting()`)."
+
+subtext: |
+  + cachetools 8 no longer allows `@property` to wrap `@cachedmethod`; `ItemTable.default_feature_job_setting`, `ApiObject.cached_model` and `QueryObject.operation_structure_info` now use an in-repo `method_cached` decorator that behaves the same but can sit under `@property`
+  + SDK-only installs were affected because `asyncache`, which capped cachetools below 6, is only installed with the `server` extra
+  + `asyncache` is replaced by an in-repo helper and removed from the `server` extra
+  + workaround on earlier releases: `pip install "cachetools<8"`

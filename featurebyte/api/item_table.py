@@ -8,13 +8,13 @@ import operator
 from typing import TYPE_CHECKING, Any, ClassVar, List, Optional, Type, Union, cast
 
 from bson import ObjectId
-from cachetools import cachedmethod
 from pydantic import Field, StrictStr, model_validator
 from typing_extensions import Literal
 
 from featurebyte.api.api_object import ApiObjectT, get_api_object_cache_key
 from featurebyte.api.base_table import TableApiObject
 from featurebyte.api.event_table import EventTable
+from featurebyte.common.cache_util import method_cached
 from featurebyte.common.doc_util import FBAutoDoc
 from featurebyte.common.join_utils import apply_column_name_modifiers
 from featurebyte.common.validator import construct_data_model_validator
@@ -338,7 +338,7 @@ class ItemTable(TableApiObject):
         )
 
     @property
-    @cachedmethod(cache=operator.attrgetter("_cache"), key=get_default_job_setting_cache_key)
+    @method_cached(cache=operator.attrgetter("_cache"), key=get_default_job_setting_cache_key)
     def default_feature_job_setting(self) -> Optional[FeatureJobSettingUnion]:
         """
         Returns the default feature job setting for the table.
