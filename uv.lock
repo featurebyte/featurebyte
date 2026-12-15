@@ -1497,7 +1497,7 @@ requires-dist = [
   {name = "aiofiles", specifier = ">=24"},
   {name = "alive-progress", specifier = ">=3"},
   {name = "black", specifier = ">=26.10.1,<27"},
-  {name = "cachetools", specifier = ">=5"},
+  {name = "cachetools", specifier = ">=5,<9"},
   {name = "celery", extras = ["redis"], marker = "extra == 'server'"},
   {name = "celerybeat-mongo", marker = "extra == 'server'"},
   {name = "croniter", specifier = ">=5"},
