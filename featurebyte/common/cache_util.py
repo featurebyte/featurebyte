@@ -55,12 +55,12 @@ def async_cached(
     return decorator
 
 
-def cached_method(
+def method_cached(
     cache: Callable[[Any], Optional[MutableMapping[Any, Any]]],
     key: Callable[..., Any] = keys.hashkey,
 ) -> Callable[[Callable[P, T]], Callable[P, T]]:
     """
-    Decorator to memoize the result of a method in a per-instance cache.
+    Decorator to memoize the result of a method in a cache.
 
     This mirrors `cachetools.cachedmethod` but returns a plain function, so that it can be placed
     under `@property` and used on pydantic models. cachetools 8 returns a descriptor that rejects

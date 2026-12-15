@@ -8,7 +8,7 @@ import pytest
 from cachetools import LRUCache
 from pydantic import BaseModel, PrivateAttr
 
-from featurebyte.common.cache_util import async_cached, cached_method
+from featurebyte.common.cache_util import async_cached, method_cached
 
 
 @pytest.mark.asyncio
@@ -50,31 +50,31 @@ class _Obj(BaseModel):
     _calls: list = PrivateAttr(default_factory=list)
 
     @property
-    @cached_method(cache=operator.attrgetter("_cache"), key=lambda obj: obj.value)
+    @method_cached(cache=operator.attrgetter("_cache"), key=lambda obj: obj.value)
     def doubled(self):
         self._calls.append(1)
         return self.value * 2
 
-    @cached_method(cache=operator.attrgetter("_cache"), key=lambda obj, extra=0: (obj.value, extra))
+    @method_cached(cache=operator.attrgetter("_cache"), key=lambda obj, extra=0: (obj.value, extra))
     def add(self, extra=0):
         self._calls.append(1)
         return self.value + extra
 
-    @cached_method(cache=lambda obj: None)
+    @method_cached(cache=lambda obj: None)
     def uncached(self):
         self._calls.append(1)
         return 1
 
 
-def test_cached_method__property_on_pydantic_model():
-    """Test cached_method can be stacked under @property on a pydantic model"""
+def test_method_cached__property_on_pydantic_model():
+    """Test method_cached can be stacked under @property on a pydantic model"""
     obj = _Obj(value=2)
     assert obj.doubled == 4
     assert obj.doubled == 4
     assert len(obj._calls) == 1
 
 
-def test_cached_method__arguments_in_key():
+def test_method_cached__arguments_in_key():
     """Test call arguments are passed to the key function"""
     obj = _Obj(value=2)
     assert obj.add(1) == 3
@@ -83,7 +83,7 @@ def test_cached_method__arguments_in_key():
     assert len(obj._calls) == 2
 
 
-def test_cached_method__no_cache():
+def test_method_cached__no_cache():
     """Test caching is skipped when the cache getter returns None"""
     obj = _Obj(value=2)
     obj.uncached()

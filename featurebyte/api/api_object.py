@@ -23,7 +23,7 @@ from featurebyte.api.api_object_util import (
     iterate_api_object_using_paginated_routes,
 )
 from featurebyte.api.mixin import AsyncMixin
-from featurebyte.common.cache_util import cached_method
+from featurebyte.common.cache_util import method_cached
 from featurebyte.common.formatting_util import InfoDict
 from featurebyte.common.utils import construct_repr_string
 from featurebyte.config import Configurations
@@ -116,7 +116,7 @@ class ApiObject(FeatureByteBaseDocumentModel, AsyncMixin):
         return construct_repr_string(self, info_repr)
 
     @property
-    @cached_method(cache=operator.attrgetter("_cache"), key=get_api_object_cache_key)
+    @method_cached(cache=operator.attrgetter("_cache"), key=get_api_object_cache_key)
     def cached_model(self: ModelT) -> ModelT:
         """
         Retrieve the model stored the persistent (result of this property will be cached within the time-to-live
