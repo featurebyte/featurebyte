@@ -3,7 +3,7 @@ Helpers for memoizing results in cachetools-compatible caches
 """
 
 import functools
-from typing import Any, Callable, Coroutine, MutableMapping, ParamSpec, TypeVar
+from typing import Any, Callable, Coroutine, MutableMapping, Optional, ParamSpec, TypeVar
 
 from cachetools import keys
 
@@ -55,39 +55,50 @@ def async_cached(
     return decorator
 
 
-def get_or_compute(
-    cache: MutableMapping[Any, Any],
-    key: Any,
-    compute: Callable[[], T],
-) -> T:
+def cached_method(
+    cache: Callable[[Any], Optional[MutableMapping[Any, Any]]],
+    key: Callable[..., Any] = keys.hashkey,
+) -> Callable[[Callable[P, T]], Callable[P, T]]:
     """
-    Return the cached value for the key, computing and storing it on a miss.
+    Decorator to memoize the result of a method in a per-instance cache.
 
-    This is used instead of cachetools' `cachedmethod` on pydantic models, because its descriptor
-    stores state in the instance `__dict__` under the method's name, which does not work with
-    pydantic's handling of underscore-prefixed class attributes.
+    This mirrors `cachetools.cachedmethod` but returns a plain function, so that it can be placed
+    under `@property` and used on pydantic models. cachetools 8 returns a descriptor that rejects
+    being wrapped by `@property` and stores state in the instance `__dict__` under the method's name,
+    which is incompatible with both.
 
     Parameters
     ----------
-    cache: MutableMapping[Any, Any]
-        Cache used to store results
-    key: Any
-        Cache key
-    compute: Callable[[], T]
-        Function computing the value on a cache miss
+    cache: Callable[[Any], Optional[MutableMapping[Any, Any]]]
+        Function returning the cache to use for an instance. Caching is skipped if it returns None
+    key: Callable[..., Any]
+        Function computing the cache key from the instance and call arguments
 
     Returns
     -------
-    T
+    Callable[[Callable[P, T]], Callable[P, T]]
     """
-    try:
-        return cache[key]  # type: ignore[no-any-return]
-    except KeyError:
-        pass
 
-    value = compute()
-    try:
-        cache[key] = value
-    except ValueError:
-        pass  # value too large for the cache
-    return value
+    def decorator(method: Callable[P, T]) -> Callable[P, T]:
+        @functools.wraps(method)
+        def wrapper(*args: P.args, **kwargs: P.kwargs) -> T:
+            instance_cache = cache(args[0])
+            if instance_cache is None:
+                return method(*args, **kwargs)
+
+            cache_key = key(*args, **kwargs)
+            try:
+                return instance_cache[cache_key]  # type: ignore[no-any-return]
+            except KeyError:
+                pass
+
+            value = method(*args, **kwargs)
+            try:
+                instance_cache[cache_key] = value
+            except ValueError:
+                pass  # value too large for the cache
+            return value
+
+        return wrapper
+
+    return decorator

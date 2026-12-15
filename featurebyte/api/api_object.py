@@ -4,6 +4,7 @@ ApiObject class
 
 from __future__ import annotations
 
+import operator
 from http import HTTPStatus
 from typing import Any, Callable, ClassVar, Dict, List, Optional, Type, TypeVar, Union
 
@@ -22,7 +23,7 @@ from featurebyte.api.api_object_util import (
     iterate_api_object_using_paginated_routes,
 )
 from featurebyte.api.mixin import AsyncMixin
-from featurebyte.common.cache_util import get_or_compute
+from featurebyte.common.cache_util import cached_method
 from featurebyte.common.formatting_util import InfoDict
 from featurebyte.common.utils import construct_repr_string
 from featurebyte.config import Configurations
@@ -115,6 +116,7 @@ class ApiObject(FeatureByteBaseDocumentModel, AsyncMixin):
         return construct_repr_string(self, info_repr)
 
     @property
+    @cached_method(cache=operator.attrgetter("_cache"), key=get_api_object_cache_key)
     def cached_model(self: ModelT) -> ModelT:
         """
         Retrieve the model stored the persistent (result of this property will be cached within the time-to-live
@@ -125,12 +127,7 @@ class ApiObject(FeatureByteBaseDocumentModel, AsyncMixin):
         -------
         FeatureByteBaseDocumentModel
         """
-        obj: Any = self
-
-        def _compute() -> ModelT:
-            return obj._get_schema(**obj._get_object_dict_by_id(id_value=obj.id))  # type: ignore[no-any-return]
-
-        return get_or_compute(obj._cache, get_api_object_cache_key(obj), _compute)
+        return self._get_schema(**self._get_object_dict_by_id(id_value=self.id))  # type: ignore
 
     @property
     def saved(self) -> bool:

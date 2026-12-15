@@ -4,6 +4,7 @@ ItemTable class
 
 from __future__ import annotations
 
+import operator
 from typing import TYPE_CHECKING, Any, ClassVar, List, Optional, Type, Union, cast
 
 from bson import ObjectId
@@ -13,7 +14,7 @@ from typing_extensions import Literal
 from featurebyte.api.api_object import ApiObjectT, get_api_object_cache_key
 from featurebyte.api.base_table import TableApiObject
 from featurebyte.api.event_table import EventTable
-from featurebyte.common.cache_util import get_or_compute
+from featurebyte.common.cache_util import cached_method
 from featurebyte.common.doc_util import FBAutoDoc
 from featurebyte.common.join_utils import apply_column_name_modifiers
 from featurebyte.common.validator import construct_data_model_validator
@@ -337,6 +338,7 @@ class ItemTable(TableApiObject):
         )
 
     @property
+    @cached_method(cache=operator.attrgetter("_cache"), key=get_default_job_setting_cache_key)
     def default_feature_job_setting(self) -> Optional[FeatureJobSettingUnion]:
         """
         Returns the default feature job setting for the table.
@@ -351,16 +353,12 @@ class ItemTable(TableApiObject):
         -------
         Optional[FeatureJobSettingUnion]
         """
-
-        def _compute() -> Optional[FeatureJobSettingUnion]:
-            try:
-                return EventTable.get_by_id(self.event_table_id).default_feature_job_setting
-            except RecordRetrievalException:
-                # Typically this shouldn't happen since event_table_id should be available if the
-                # ItemTable was instantiated correctly. Currently, this occurs only in tests.
-                return None
-
-        return get_or_compute(self._cache, get_default_job_setting_cache_key(self), _compute)
+        try:
+            return EventTable.get_by_id(self.event_table_id).default_feature_job_setting
+        except RecordRetrievalException:
+            # Typically this shouldn't happen since event_table_id should be available if the
+            # ItemTable was instantiated correctly. Currently, this occurs only in tests.
+            return None
 
     @property
     def event_id_column(self) -> str:

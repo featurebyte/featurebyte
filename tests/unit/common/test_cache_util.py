@@ -2,10 +2,13 @@
 Tests for async_cache module
 """
 
+import operator
+
 import pytest
 from cachetools import LRUCache
+from pydantic import BaseModel, PrivateAttr
 
-from featurebyte.common.cache_util import async_cached, get_or_compute
+from featurebyte.common.cache_util import async_cached, cached_method
 
 
 @pytest.mark.asyncio
@@ -39,15 +42,50 @@ async def test_async_cached__value_too_large():
     assert await func() == 1
 
 
-def test_get_or_compute():
-    """Test value is computed once per key"""
-    cache = LRUCache(maxsize=10)
-    calls = []
+class _Obj(BaseModel):
+    """Pydantic model using the decorator under @property, as the SDK classes do"""
 
-    def compute():
-        calls.append(1)
-        return "value"
+    value: int
+    _cache: LRUCache = PrivateAttr(default_factory=lambda: LRUCache(maxsize=10))
+    _calls: list = PrivateAttr(default_factory=list)
 
-    assert get_or_compute(cache, "k", compute) == "value"
-    assert get_or_compute(cache, "k", compute) == "value"
-    assert len(calls) == 1
+    @property
+    @cached_method(cache=operator.attrgetter("_cache"), key=lambda obj: obj.value)
+    def doubled(self):
+        self._calls.append(1)
+        return self.value * 2
+
+    @cached_method(cache=operator.attrgetter("_cache"), key=lambda obj, extra=0: (obj.value, extra))
+    def add(self, extra=0):
+        self._calls.append(1)
+        return self.value + extra
+
+    @cached_method(cache=lambda obj: None)
+    def uncached(self):
+        self._calls.append(1)
+        return 1
+
+
+def test_cached_method__property_on_pydantic_model():
+    """Test cached_method can be stacked under @property on a pydantic model"""
+    obj = _Obj(value=2)
+    assert obj.doubled == 4
+    assert obj.doubled == 4
+    assert len(obj._calls) == 1
+
+
+def test_cached_method__arguments_in_key():
+    """Test call arguments are passed to the key function"""
+    obj = _Obj(value=2)
+    assert obj.add(1) == 3
+    assert obj.add(1) == 3
+    assert obj.add(extra=2) == 4
+    assert len(obj._calls) == 2
+
+
+def test_cached_method__no_cache():
+    """Test caching is skipped when the cache getter returns None"""
+    obj = _Obj(value=2)
+    obj.uncached()
+    obj.uncached()
+    assert len(obj._calls) == 2
