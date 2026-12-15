@@ -37,6 +37,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Setup Gradle (cache dependencies)
+        uses: gradle/actions/setup-gradle@v5
       - name: Checkout branch
         run: git checkout "origin/${{ github.head_ref }}"
       - uses: arduino/setup-task@v3

@@ -55,15 +55,12 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Setup Gradle (cache dependencies)
+        uses: gradle/actions/setup-gradle@v5
       - uses: arduino/setup-task@v3
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
           version: 3.x
-      - name: Setup gradle cache
-        uses: actions/cache@v6
-        with:
-          path: hive-udf/.gradle
-          key: gradle-cache-${{ runner.os }}
       - name: Setup gradle build cache
         uses: actions/cache@v6
         with:
@@ -91,6 +88,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Setup Gradle (cache dependencies)
+        uses: gradle/actions/setup-gradle@v5
       - uses: arduino/setup-task@v3
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
@@ -147,6 +146,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Setup Gradle (cache dependencies)
+        uses: gradle/actions/setup-gradle@v5
       - uses: arduino/setup-task@v3
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
@@ -214,6 +215,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Setup Gradle (cache dependencies)
+        uses: gradle/actions/setup-gradle@v5
       - uses: arduino/setup-task@v3
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
@@ -286,6 +289,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Setup Gradle (cache dependencies)
+        uses: gradle/actions/setup-gradle@v5
       - uses: arduino/setup-task@v3
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
@@ -376,6 +381,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Setup Gradle (cache dependencies)
+        uses: gradle/actions/setup-gradle@v5
       - uses: arduino/setup-task@v3
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
@@ -418,6 +425,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Setup Gradle (cache dependencies)
+        uses: gradle/actions/setup-gradle@v5
       - uses: arduino/setup-task@v3
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
