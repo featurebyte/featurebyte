@@ -1,0 +1,63 @@
+# Kyuubi 1.11.1 + Spark 4.0.2 + Iceberg 1.10.1 on Java 17, with S3A (hadoop-aws) for s3a:// paths.
+
+FROM eclipse-temurin:17-jdk-jammy
+
+# Versions: change these to upgrade components
+ARG KYUUBI_VERSION=1.11.1
+ARG SPARK_VERSION=4.0.2
+ARG ICEBERG_VERSION=1.10.1
+ARG AWS_SDK_VERSION=2.34.0
+ARG HADOOP_AWS_VERSION=3.4.1
+ARG SCALA_VERSION=2.13
+ARG HADOOP_VERSION=3
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl procps tini \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN groupadd -g 1000 kyuubi && useradd -u 1000 -g 1000 -m kyuubi
+
+# Spark
+ENV SPARK_HOME=/opt/spark
+RUN curl -fL --retry 3 --retry-delay 5 -o /tmp/spark.tgz \
+      "https://downloads.apache.org/spark/spark-${SPARK_VERSION}/spark-${SPARK_VERSION}-bin-hadoop${HADOOP_VERSION}.tgz" \
+    || curl -fL --retry 3 --retry-delay 5 -o /tmp/spark.tgz \
+      "https://archive.apache.org/dist/spark/spark-${SPARK_VERSION}/spark-${SPARK_VERSION}-bin-hadoop${HADOOP_VERSION}.tgz" \
+    && tar -xzf /tmp/spark.tgz -C /opt \
+    && mv /opt/spark-${SPARK_VERSION}-bin-hadoop${HADOOP_VERSION} ${SPARK_HOME} \
+    && rm -f /tmp/spark.tgz
+
+# Iceberg, AWS SDK and S3A jars onto the Spark classpath
+RUN curl -fL -o ${SPARK_HOME}/jars/iceberg-spark-runtime-4.0_${SCALA_VERSION}-${ICEBERG_VERSION}.jar \
+      "https://repo1.maven.org/maven2/org/apache/iceberg/iceberg-spark-runtime-4.0_${SCALA_VERSION}/${ICEBERG_VERSION}/iceberg-spark-runtime-4.0_${SCALA_VERSION}-${ICEBERG_VERSION}.jar" && \
+    curl -fL -o ${SPARK_HOME}/jars/iceberg-aws-${ICEBERG_VERSION}.jar \
+      "https://repo1.maven.org/maven2/org/apache/iceberg/iceberg-aws/${ICEBERG_VERSION}/iceberg-aws-${ICEBERG_VERSION}.jar" && \
+    curl -fL -o ${SPARK_HOME}/jars/aws-sdk-bundle-${AWS_SDK_VERSION}.jar \
+      "https://repo1.maven.org/maven2/software/amazon/awssdk/bundle/${AWS_SDK_VERSION}/bundle-${AWS_SDK_VERSION}.jar" && \
+    curl -fL -o ${SPARK_HOME}/jars/url-connection-client-${AWS_SDK_VERSION}.jar \
+      "https://repo1.maven.org/maven2/software/amazon/awssdk/url-connection-client/${AWS_SDK_VERSION}/url-connection-client-${AWS_SDK_VERSION}.jar" && \
+    curl -fL --retry 3 --retry-delay 5 -o ${SPARK_HOME}/jars/hadoop-aws-${HADOOP_AWS_VERSION}.jar \
+      "https://repo1.maven.org/maven2/org/apache/hadoop/hadoop-aws/${HADOOP_AWS_VERSION}/hadoop-aws-${HADOOP_AWS_VERSION}.jar" && \
+    chmod 644 ${SPARK_HOME}/jars/hadoop-aws-${HADOOP_AWS_VERSION}.jar
+
+# Kyuubi (binary distribution, no Spark bundled)
+ENV KYUUBI_HOME=/opt/kyuubi
+RUN curl -fL --retry 3 --retry-delay 5 -o /tmp/kyuubi.tgz \
+      "https://downloads.apache.org/kyuubi/kyuubi-${KYUUBI_VERSION}/apache-kyuubi-${KYUUBI_VERSION}-bin.tgz" \
+    || curl -fL --retry 3 --retry-delay 5 -o /tmp/kyuubi.tgz \
+      "https://archive.apache.org/dist/kyuubi/kyuubi-${KYUUBI_VERSION}/apache-kyuubi-${KYUUBI_VERSION}-bin.tgz" \
+    && tar -xzf /tmp/kyuubi.tgz -C /opt \
+    && mv /opt/apache-kyuubi-${KYUUBI_VERSION}-bin ${KYUUBI_HOME} \
+    && rm -f /tmp/kyuubi.tgz
+
+RUN mkdir -p ${KYUUBI_HOME}/logs ${KYUUBI_HOME}/pid ${KYUUBI_HOME}/work /tmp/spark && \
+    chown -R kyuubi:kyuubi ${KYUUBI_HOME} ${SPARK_HOME} /tmp/spark
+
+ENV JAVA_HOME=/opt/java/openjdk
+ENV PATH=${KYUUBI_HOME}/bin:${SPARK_HOME}/bin:${PATH}
+
+EXPOSE 10009 10099 4040
+
+USER kyuubi
+ENTRYPOINT ["tini", "--"]
+CMD ["/opt/kyuubi/bin/kyuubi", "run"]

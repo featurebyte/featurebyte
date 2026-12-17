@@ -281,6 +281,16 @@ tasks:
     cmds:
       - docker compose -p featurebyte_docker -f docker/docker-compose.yml down
 
+  test-setup-spark-iceberg:
+    desc: "Start the local Spark/Kyuubi/Polaris/MinIO stack for the spark_iceberg source type"
+    cmds:
+      - docker compose -f docker/spark-iceberg/docker-compose.yml up -d --wait
+
+  test-teardown-spark-iceberg:
+    desc: "Stop the spark_iceberg stack (keeps its data; use down -v by hand to delete it)"
+    cmds:
+      - docker compose -f docker/spark-iceberg/docker-compose.yml down
+
   docs:
     desc: "Build the documentation and reload the browser"
     deps:

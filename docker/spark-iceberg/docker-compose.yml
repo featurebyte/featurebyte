@@ -1,0 +1,282 @@
+# Local Spark + Iceberg warehouse for the `spark_iceberg` source type:
+#   Kyuubi (Spark 4 SQL gateway) -> Iceberg REST catalog (Polaris) -> MinIO (S3).
+# Local development only: credentials below are throwaway defaults.
+#
+#   docker compose -f docker/spark-iceberg/docker-compose.yml up -d --wait
+#
+# The first `up` builds the Kyuubi image from Dockerfile.kyuubi (about 1 GB of downloads).
+# See README.md for ports, the SPARK_ICEBERG_* defaults used by the tests, and resetting.
+
+name: featurebyte_spark_iceberg
+
+services:
+  # Metadata store for Polaris. Not published to the host.
+  postgresql:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: polaris
+      POSTGRES_USER: polaris
+      POSTGRES_PASSWORD: polaris
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U polaris -d polaris"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # S3-compatible storage for Iceberg data files and test staging data.
+  minio:
+    image: minio/minio:latest
+    environment:
+      MINIO_ROOT_USER: admin
+      MINIO_ROOT_PASSWORD: changeme123
+      MINIO_REGION: us-east-1
+    ports:
+      - "19000:9000"
+      - "19001:9001"
+    volumes:
+      - minio-data:/data
+    command: server /data --console-address ":9001"
+    healthcheck:
+      test: ["CMD-SHELL", "mc ready local || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # One-shot: create the "warehouse" bucket (the minio image bundles the mc client).
+  minio-init:
+    image: minio/minio:latest
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: /bin/sh
+    command:
+      - -c
+      - |
+        mc alias set minio http://minio:9000 admin changeme123
+        mc mb --ignore-existing minio/warehouse
+    restart: "no"
+
+  # Iceberg REST catalog.
+  polaris:
+    image: apache/polaris:1.3.0-incubating
+    depends_on:
+      postgresql:
+        condition: service_healthy
+    environment:
+      quarkus.datasource.username: polaris
+      quarkus.datasource.password: polaris
+      quarkus.datasource.jdbc.url: "jdbc:postgresql://postgresql:5432/polaris"
+      polaris.storage.aws.access-key: admin
+      polaris.storage.aws.secret-key: changeme123
+      AWS_REGION: us-east-1
+      AWS_DEFAULT_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: admin
+      AWS_SECRET_ACCESS_KEY: changeme123
+      AWS_STORAGE_ENDPOINT: "http://minio:9000"
+      AWS_ENDPOINT_URL: "http://minio:9000"
+      POLARIS_S3_PATH_STYLE_ACCESS: "true"
+      polaris.features.DROP_WITH_PURGE_ENABLED: "true"
+    ports:
+      - "8181:8181"
+      - "8182:8182"
+    configs:
+      - source: polaris-application-properties
+        target: /deployments/config/application.properties
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8182/q/health/ready || exit 1"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+      start_period: 15s
+
+  # One-shot: initialise Polaris metadata with root credentials root / s3cr3t.
+  polaris-bootstrap:
+    image: apache/polaris-admin-tool:1.3.0-incubating
+    depends_on:
+      polaris:
+        condition: service_healthy
+    environment:
+      QUARKUS_DATASOURCE_DB_KIND: postgresql
+      QUARKUS_DATASOURCE_JDBC_URL: "jdbc:postgresql://postgresql:5432/polaris"
+      QUARKUS_DATASOURCE_USERNAME: polaris
+      QUARKUS_DATASOURCE_PASSWORD: polaris
+      POLARIS_PERSISTENCE_TYPE: relational-jdbc
+    entrypoint: /bin/sh
+    command:
+      - -c
+      - |
+        output="$$(java -jar /deployments/polaris-admin-tool.jar bootstrap \
+          -r POLARIS -c 'POLARIS,root,s3cr3t' 2>&1)"
+        rc=$$?
+        echo "$$output"
+        # Already bootstrapped (volumes kept from a previous run) is fine.
+        if [ "$$rc" -eq 0 ] || [ "$$rc" -eq 3 ]; then exit 0; fi
+        if echo "$$output" | grep -Eqi "already .*bootstrapped"; then exit 0; fi
+        exit "$$rc"
+    restart: "no"
+
+  # One-shot: create the "warehouse" catalog and grant root access to it. Idempotent.
+  polaris-catalog-init:
+    image: curlimages/curl:latest
+    depends_on:
+      polaris-bootstrap:
+        condition: service_completed_successfully
+    entrypoint: /bin/sh
+    command: ["/catalog-init.sh"]
+    configs:
+      - source: catalog-init-sh
+        target: /catalog-init.sh
+        mode: 0555
+    restart: "no"
+
+  # Kyuubi SQL gateway: clients connect to localhost:10000 (HiveServer2 / Thrift).
+  spark-thrift:
+    image: featurebyte-spark-iceberg-kyuubi:1.11.1-spark4.0.2
+    build:
+      context: .
+      dockerfile: Dockerfile.kyuubi
+    depends_on:
+      polaris-catalog-init:
+        condition: service_completed_successfully
+      minio-init:
+        condition: service_completed_successfully
+    environment:
+      AWS_ACCESS_KEY_ID: admin
+      AWS_SECRET_ACCESS_KEY: changeme123
+      AWS_REGION: us-east-1
+      AWS_DEFAULT_REGION: us-east-1
+      SPARK_HOME: /opt/spark
+      KYUUBI_HOME: /opt/kyuubi
+    ports:
+      - "10000:10009"   # Kyuubi Thrift binary
+      - "10099:10099"   # Kyuubi REST API and health
+      - "4040:4040"     # Spark UI (once the engine starts)
+    configs:
+      - source: kyuubi-defaults-conf
+        target: /opt/kyuubi/conf/kyuubi-defaults.conf
+      - source: spark-defaults-conf
+        target: /opt/spark/conf/spark-defaults.conf
+    volumes:
+      - spark-tmp:/tmp
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:10099/api/v1/ping > /dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+
+configs:
+  catalog-init-sh:
+    content: |
+      #!/bin/sh
+      set -eu
+      BASE=http://polaris:8181
+      REALM="Polaris-Realm: POLARIS"
+
+      TOKEN="$$(curl -sf -X POST "$$BASE/api/catalog/v1/oauth/tokens" \
+        -H "$$REALM" -H 'Content-Type: application/x-www-form-urlencoded' \
+        -d 'grant_type=client_credentials&client_id=root&client_secret=s3cr3t&scope=PRINCIPAL_ROLE:ALL' \
+        | sed -n 's/.*"access_token" *: *"\([^"]*\)".*/\1/p')"
+      [ -n "$$TOKEN" ] || { echo "Could not obtain a Polaris token" >&2; exit 1; }
+
+      code="$$(curl -s -o /dev/null -w '%{http_code}' -X POST "$$BASE/api/management/v1/catalogs" \
+        -H "$$REALM" -H "Authorization: Bearer $$TOKEN" -H 'Content-Type: application/json' \
+        -d '{"catalog":{"name":"warehouse","type":"INTERNAL",
+              "properties":{"default-base-location":"s3://warehouse/"},
+              "storageConfigInfo":{"storageType":"S3","allowedLocations":["s3://warehouse/"],
+                "endpoint":"http://minio:9000","endpointInternal":"http://minio:9000","pathStyleAccess":true}}}')"
+      case "$$code" in
+        200|201) echo "Created catalog warehouse" ;;
+        409) echo "Catalog warehouse already exists" ;;
+        *) echo "Creating catalog failed: HTTP $$code" >&2; exit 1 ;;
+      esac
+
+      # Polaris answers a repeated grant with HTTP 500 "duplicate key", so treat that as applied.
+      grant() {
+        status="$$(curl -s -o /tmp/grant.out -w '%{http_code}' -X PUT "$$BASE$$1" \
+          -H "$$REALM" -H "Authorization: Bearer $$TOKEN" -H 'Content-Type: application/json' -d "$$2")"
+        case "$$status" in
+          2??) ;;
+          *) grep -q 'duplicate key' /tmp/grant.out || { echo "Grant $$1 failed: HTTP $$status" >&2; cat /tmp/grant.out >&2; exit 1; } ;;
+        esac
+      }
+      grant /api/management/v1/catalogs/warehouse/catalog-roles/catalog_admin/grants \
+        '{"type":"catalog","privilege":"CATALOG_MANAGE_CONTENT"}'
+      grant /api/management/v1/principal-roles/service_admin/catalog-roles/warehouse \
+        '{"catalogRole":{"name":"catalog_admin"}}'
+      echo "Catalog grants applied"
+
+      # The "default" namespace: the session's default schema for FeatureByte.
+      code="$$(curl -s -o /dev/null -w '%{http_code}' -X POST "$$BASE/api/catalog/v1/warehouse/namespaces" \
+        -H "$$REALM" -H "Authorization: Bearer $$TOKEN" -H 'Content-Type: application/json' \
+        -d '{"namespace":["default"],"properties":{}}')"
+      case "$$code" in
+        200|201) echo "Created namespace default" ;;
+        409) echo "Namespace default already exists" ;;
+        *) echo "Creating namespace default failed: HTTP $$code" >&2; exit 1 ;;
+      esac
+
+  polaris-application-properties:
+    content: |
+      quarkus.http.port=8181
+      quarkus.management.port=8182
+      polaris.persistence.type=relational-jdbc
+      polaris.file-io.type=default
+      polaris.realm-context.type=default
+      polaris.realm-context.realms=POLARIS
+      polaris.realm-context.require-header=true
+      polaris.authentication.type=internal
+      polaris.authentication.authenticator.type=default
+      polaris.authentication.token-service.type=default
+      polaris.authentication.token-broker.type=rsa-key-pair
+      polaris.authentication.token-broker.max-token-generation=PT1H
+      polaris.rate-limiter.filter.type=no-op
+      quarkus.log.level=INFO
+      quarkus.otel.sdk.disabled=true
+
+  kyuubi-defaults-conf:
+    content: |
+      kyuubi.frontend.thrift.binary.bind.host=0.0.0.0
+      kyuubi.frontend.thrift.binary.bind.port=10009
+      kyuubi.frontend.rest.bind.host=0.0.0.0
+      kyuubi.frontend.rest.bind.port=10099
+      kyuubi.authentication=NONE
+      kyuubi.engine.type=SPARK_SQL
+      kyuubi.engine.share.level=SERVER
+      kyuubi.session.engine.idle.timeout=PT1H
+
+  spark-defaults-conf:
+    content: |
+      spark.master=local[*]
+      spark.driver.bindAddress=0.0.0.0
+      spark.driver.memory=${SPARK_DRIVER_MEMORY:-3g}
+      spark.sql.catalog.iceberg_catalog=org.apache.iceberg.spark.SparkCatalog
+      spark.sql.catalog.iceberg_catalog.type=rest
+      spark.sql.catalog.iceberg_catalog.uri=http://polaris:8181/api/catalog
+      spark.sql.catalog.iceberg_catalog.warehouse=warehouse
+      spark.sql.catalog.iceberg_catalog.io-impl=org.apache.iceberg.aws.s3.S3FileIO
+      spark.sql.catalog.iceberg_catalog.s3.endpoint=http://minio:9000
+      spark.sql.catalog.iceberg_catalog.s3.path-style-access=true
+      spark.sql.catalog.iceberg_catalog.s3.region=us-east-1
+      spark.sql.catalog.iceberg_catalog.client.http.impl=software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient
+      spark.sql.catalog.iceberg_catalog.credential=root:s3cr3t
+      spark.sql.catalog.iceberg_catalog.scope=PRINCIPAL_ROLE:ALL
+      spark.sql.catalog.iceberg_catalog.header.Polaris-Realm=POLARIS
+      spark.sql.defaultCatalog=iceberg_catalog
+      spark.sql.extensions=org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions
+      # S3A access to MinIO (s3a:// paths: staging data and the FeatureByte UDF jar)
+      spark.hadoop.fs.s3a.impl=org.apache.hadoop.fs.s3a.S3AFileSystem
+      spark.hadoop.fs.s3a.endpoint=http://minio:9000
+      spark.hadoop.fs.s3a.endpoint.region=us-east-1
+      spark.hadoop.fs.s3a.path.style.access=true
+      spark.hadoop.fs.s3a.connection.ssl.enabled=false
+      spark.hadoop.fs.s3a.access.key=admin
+      spark.hadoop.fs.s3a.secret.key=changeme123
+
+volumes:
+  pgdata:
+  minio-data:
+  spark-tmp:
