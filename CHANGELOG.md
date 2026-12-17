@@ -1,5 +1,16 @@
 # Changelog
 
+## v3.4.7 (2026-12-17)
+
+### 🐛 Bug Fixes
+
++ `dependencies` Fix known vulnerabilities across dependencies, including upgrading `feast` to 0.67.0 in the `server` extra.
++ `dependencies` Fix compatibility with cachetools 8, which raised `TypeError: Cannot call @cachedmethod descriptor directly` (for example from `EventTable.initialize_default_feature_job_setting()`). [#3397]
+  + cachetools 8 no longer allows `@property` to wrap `@cachedmethod`; `ItemTable.default_feature_job_setting`, `ApiObject.cached_model` and `QueryObject.operation_structure_info` now use an in-repo `method_cached` decorator that behaves the same but can sit under `@property`
+  + SDK-only installs were affected because `asyncache`, which capped cachetools below 6, is only installed with the `server` extra
+  + `asyncache` is replaced by an in-repo helper and removed from the `server` extra
+  + workaround on earlier releases: `pip install "cachetools<8"`
+
 ## v3.4.6 (2026-11-13)
 
 ### 💡 Enhancements
